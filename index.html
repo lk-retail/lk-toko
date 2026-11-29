@@ -156,7 +156,7 @@ window.addEventListener('unhandledrejection', function (e) { var r = e && e.reas
 </script>
 <script>
 // 自动更新：GitHub 页面会被手机缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载
-var APP_VER = '20261129190000';
+var APP_VER = '20261129200000';
 function chkVer() { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = v.trim(); if (v && v !== APP_VER && sessionStorage.getItem('tk_upd') !== v) { sessionStorage.setItem('tk_upd', v); location.replace(location.pathname + '?v=' + v); } }).catch(function () {}); }
 chkVer(); document.addEventListener('visibilitychange', function () { if (!document.hidden) chkVer(); });
 
@@ -2329,7 +2329,7 @@ fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-
 (function () {
   if (window.LKCAM) return;
   var CAM = window.LKCAM = {};
-  var FAIL_KEY = 'lk_cam_fail', LOST_KEY = 'lk_cam_native', DAY = 864e5;
+  var FAIL_KEY = 'lk_cam_fail2', LOST_KEY = 'lk_cam_native', DAY = 864e5;
   var zh = function () { try { return L === 'zh'; } catch (e) { return false; } };
   var T = function (a, b) { return zh() ? a : b; };
   var api = function () { try { return API; } catch (e) { return ''; } };
@@ -2345,9 +2345,10 @@ fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-
   }
   CAM.log = log;
   function failAt() { try { return Number(localStorage.getItem(FAIL_KEY)) || 0; } catch (e) { return 0; } }
-  function remembered() { var t = failAt(); return t && Date.now() - t < 7 * DAY; }
-  function remember() { try { localStorage.setItem(FAIL_KEY, String(Date.now())); } catch (e) {} }
-  function forget() { try { localStorage.removeItem(FAIL_KEY); } catch (e) {} }
+  // 2026-11-29：相机打不开时记住这台手机：手机本身不支持 / 被占用 / 超时记 7 天；「没给权限」（NotAllowedError，常常只是那一下点错或同时弹了别的权限）只记到这次打开页面为止，下次打开再试
+  function remembered() { var t = failAt(); if (t && Date.now() - t < 7 * DAY) return true; try { return sessionStorage.getItem(FAIL_KEY) === '1'; } catch (e) { return false; } }
+  function remember(why) { try { if (why === 'NotAllowedError' || why === 'SecurityError') sessionStorage.setItem(FAIL_KEY, '1'); else localStorage.setItem(FAIL_KEY, String(Date.now())); } catch (e) {} }
+  function forget() { try { localStorage.removeItem(FAIL_KEY); sessionStorage.removeItem(FAIL_KEY); } catch (e) {} }
   function stepOf(inp) { return inp.getAttribute('data-step') || inp.id || ''; }
   function hintOf(inp) { return inp.getAttribute('data-hint') || ''; }
 
@@ -2472,7 +2473,7 @@ fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-
     v.style.display = ''; liveBar();
     var fail = function (why) {
       if (done || cur !== c) return; done = true;
-      var inp = c.inp; close(); remember(); log('cam_fail', stepOf(inp), why); explain(inp, why);
+      var inp = c.inp; close(); remember(why); log('cam_fail', stepOf(inp), why); explain(inp, why);
     };
     var timer = setTimeout(function () { fail('TIMEOUT'); }, 9000);
     navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: c.facing }, aspectRatio: { ideal: 4 / 3 }, width: { ideal: 1920 }, height: { ideal: 1440 } } }).then(function (st) {
