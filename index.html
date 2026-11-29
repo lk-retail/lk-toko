@@ -156,7 +156,7 @@ window.addEventListener('unhandledrejection', function (e) { var r = e && e.reas
 </script>
 <script>
 // 自动更新：GitHub 页面会被手机缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载
-var APP_VER = '20261129200000';
+var APP_VER = '20261129210000';
 function chkVer() { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = v.trim(); if (v && v !== APP_VER && sessionStorage.getItem('tk_upd') !== v) { sessionStorage.setItem('tk_upd', v); location.replace(location.pathname + '?v=' + v); } }).catch(function () {}); }
 chkVer(); document.addEventListener('visibilitychange', function () { if (!document.hidden) chkVer(); });
 
@@ -1064,7 +1064,7 @@ function vLapor() {
 function lpNew(kind) {
   var H = S.home || {}, ss = H.stores || [];
   S.lf = { kind: kind, store: (H.store && H.store.id) || (ss[0] && ss[0].id) || null, cat: null, sub: null, impact: null, body: '', photos: [], anon: false, dup: null, appendTo: null };
-  go('lpForm'); if (kind !== 'repair' || S.lf.store) getGeo(function () {});
+  go('lpForm'); if (kind !== 'repair' || S.lf.store) geoAsk(function () {});
 }
 function lpPick(inp) { var f = inp.files && inp.files[0]; if (!f) return; busy('…'); compress(f, 'lapor').then(function (d) { busy(); if (S.lf.photos.length < 4) S.lf.photos.push(d); render(); }).catch(function () { busy(); toast(t('err')); }); }
 function lpSet(k, v) { var F = S.lf; F.body = (document.getElementById('lpb') || {}).value || F.body; F[k] = v; if (k === 'cat') { F.sub = null; F.dup = null; F.appendTo = null; if (v === 'other') lpDup(); } if (k === 'sub' || k === 'store') { F.dup = null; F.appendTo = null; lpDup(); } render(); }
