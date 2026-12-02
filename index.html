@@ -156,7 +156,7 @@ window.addEventListener('unhandledrejection', function (e) { var r = e && e.reas
 </script>
 <script>
 // 自动更新：GitHub 页面会被手机缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载
-var APP_VER = '20261130164500';
+var APP_VER = '20261202094354';
 function chkVer() { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = v.trim(); if (v && v !== APP_VER && sessionStorage.getItem('tk_upd') !== v) { sessionStorage.setItem('tk_upd', v); location.replace(location.pathname + '?v=' + v); } }).catch(function () {}); }
 chkVer(); document.addEventListener('visibilitychange', function () { if (!document.hidden) chkVer(); });
 
@@ -1991,6 +1991,7 @@ var CW = ['BESOK_PAGI', 'BESOK_SORE', 'LUSA'];
 function cwLbl(v, lang) { var zh = (lang || L) === 'zh'; if (v === 'BESOK_PAGI' || v === 'besok') return zh ? '明天上午' : 'Besok pagi'; if (v === 'BESOK_SORE') return zh ? '明天下午' : 'Besok sore'; if (v === 'LUSA') return zh ? '后天' : 'Lusa'; return /^\d{4}-/.test(v || '') ? dmy(v) : String(v || ''); }
 function rpWhen(v) { rpPick('cash', 'when', v); }
 function rpSend() {
+  if (!S.rp) return;
   var errs = rpErrs(), k = Object.keys(errs);
   if (k.length) { S.rp.err = errs[k[0]]; return rpGo(Number(k[0])); }
   if (phStat(['rp.pos']).up) return toast(t('upWait'));
