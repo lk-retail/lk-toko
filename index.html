@@ -156,7 +156,7 @@ window.addEventListener('unhandledrejection', function (e) { var r = e && e.reas
 </script>
 <script>
 // 自动更新：GitHub 页面会被手机缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载
-var APP_VER = '20261205225027';
+var APP_VER = '20261208171827';
 function chkVer() { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = v.trim(); if (v && v !== APP_VER && sessionStorage.getItem('tk_upd') !== v) { sessionStorage.setItem('tk_upd', v); location.replace(location.pathname + '?v=' + v); } }).catch(function () {}); }
 chkVer(); document.addEventListener('visibilitychange', function () { if (!document.hidden) chkVer(); });
 
@@ -238,7 +238,7 @@ var TX = {
     noShift: '这家店的班次时间还没填，请联系运营经理。', noStore: '你还没有分配门店，请联系 HR。',
     in10: function (r) { return '<b>积分排行榜</b>第 ' + r + ' 名'; }, gap: function (g) { return '<b>还差 ' + fmtP(g).replace('+', '') + ' 分</b>上榜'; }, gapNone: '<b>准时打卡</b>就能上榜', boardSoon: '<b>积分排行榜</b>12/8 开始',
     todayP: function (p) { return '今天：' + fmtP(p) + ' 分'; }, more: ['货品', '报修与反馈', 'LK School'], soon: '即将上线',
-    nav: ['今天', '任务', '积分', '我的'], attSub: function (a) { return a.days ? '本月上班 ' + a.days + ' 天 · 准时 ' + a.onTime + ' 天' + (a.late ? ' · 迟到 ' + a.late + ' 次' : '') + (a.early ? ' · 早退 ' + a.early + ' 次' : '') + (a.noCard ? ' · 没打下班卡 ' + a.noCard + ' 次' : '') : '查看本月考勤日历'; }, taskT: '任务', pcT: '我的备用金', pcNone: '暂无备用金', pcBal: '余额', pcAsOf: '数据更新于', pcCols: ['申请', '核销', '归还', '余额'], nStores: function (n) { return n + ' 家店'; }, stInfo: '营业时间 · 班次 · 区域主管', taskTabs: ['待完成', '已完成'], taskSoonT: '暂时没有任务', taskSoonS: '运营团队发的任务会显示在这里，例如陈列促销物料、上传整改照片、学习新促销。按时完成就行，不影响上下班打卡。', taskLogT: '还没有完成的任务', taskLogS: '你完成的任务会保存在这里。', back: '‹ 返回', shift: '班次', selfie: '点这里拍自拍 · 要拍到你的脸和门店', retake: '重拍', send: '提交打卡',
+    nav: ['今天', '任务', '积分', '我的'], attSub: function (a) { return a.days ? '本月上班 ' + a.days + ' 天 · 准时 ' + a.onTime + ' 天' + (a.late ? ' · 迟到 ' + a.late + ' 次' : '') + (a.early ? ' · 早退 ' + a.early + ' 次' : '') + (a.noCard ? ' · 没打下班卡 ' + a.noCard + ' 次' : '') : '查看本月考勤日历'; }, taskT: '任务', pcT: '我的备用金', pcNone: '暂无备用金', pcBal: '余额', pcAsOf: '数据更新于', pcCols: ['申请', '核销', '还款', '余额'], nStores: function (n) { return n + ' 家店'; }, stInfo: '营业时间 · 班次 · 区域主管', taskTabs: ['待完成', '已完成'], taskSoonT: '暂时没有任务', taskSoonS: '运营团队发的任务会显示在这里，例如陈列促销物料、上传整改照片、学习新促销。按时完成就行，不影响上下班打卡。', taskLogT: '还没有完成的任务', taskLogS: '你完成的任务会保存在这里。', back: '‹ 返回', shift: '班次', selfie: '点这里拍自拍 · 要拍到你的脸和门店', retake: '重拍', send: '提交打卡',
     sending: '提交中…', upl: '正在上传照片…', needPhoto: '请先拍照', got: '打卡成功', ptsGot: '分', 
     
     shiftN: { F: '全天', M: '早班', E: '晚班' },
@@ -1270,11 +1270,11 @@ function pLabel(p){var zh=L==='zh',m=/^(\d{4})(\d{2})$/.exec(p),mn=['Jan','Feb',
 function pcHist(me,title){var zh=L==='zh';if(!me)return '<div class="card">'+(zh?'暂时没有你的备用金记录。如果你领过备用金，请联系 Finance 核对姓名。':'Belum ada catatan petty cash atas namamu. Jika pernah menerima petty cash, hubungi Finance untuk cek nama.')+'</div>';
  var neg=me.bal<0,h='<div class="card"><div class="small muted">'+(title||(zh?'我的备用金余额':'Saldo petty cash saya'))+'</div><div style="font-size:30px;font-weight:800;margin:2px 0'+(neg?';color:#2e7d32':'')+'">'+rp(Math.abs(me.bal))+'</div><div class="small '+(neg?'':'muted')+'" style="'+(neg?'color:#2e7d32':'')+'">'+(neg?(zh?'核销超过领用，这部分是公司应付你的':'Realisasi melebihi pengajuan; jumlah ini hutang perusahaan ke kamu'):(zh?'还在你手上、未核销的钱':'Uang yang masih di tanganmu dan belum direalisasi'))+'</div></div>';
  var ln=function(l,v,c,sign){return '<div style="display:flex;justify-content:space-between;font-size:14px;padding:3px 0"><span class="muted">'+l+'</span><span style="color:'+c+'">'+sign+rp(Math.abs(v)).replace('-','')+'</span></div>';};
- h+='<div class="card"><b>'+(zh?'历史记录（按月）':'Riwayat per bulan')+'</b><div class="small muted" style="margin-bottom:4px">'+(zh?'绿色 = 申请领出，红色 = 核销 / 归还':'Hijau = pengajuan, merah = realisasi / pengembalian')+'</div>'+me.hist.slice().reverse().map(function(x){var r='<div style="border-top:1px solid #eee;padding:8px 0"><div style="font-weight:700;margin-bottom:2px">'+pLabel(x.p)+'</div>';
+ h+='<div class="card"><b>'+(zh?'历史记录（按月）':'Riwayat per bulan')+'</b><div class="small muted" style="margin-bottom:4px">'+(zh?'绿色 = 申请领出，红色 = 核销 / 还款':'Hijau = pengajuan, merah = realisasi / pengembalian')+'</div>'+me.hist.slice().reverse().map(function(x){var r='<div style="border-top:1px solid #eee;padding:8px 0"><div style="font-weight:700;margin-bottom:2px">'+pLabel(x.p)+'</div>';
   if(x.prev!=null)r+=ln(zh?'期初结余':'Saldo awal',x.prev,'#555','');
   if(x.req)r+=ln(zh?'申请':'Pengajuan',x.req,'#2e7d32','+ ');
   if(x.wo)r+=ln(zh?'核销':'Realisasi',x.wo,'#c62828','− ');
-  if(x.rep)r+=ln(zh?'归还':'Pengembalian',x.rep,'#c62828','− ');
+  if(x.rep)r+=ln(zh?'还款':'Pengembalian',x.rep,'#c62828','− ');
   r+='<div style="display:flex;justify-content:space-between;font-size:15px;padding-top:4px;border-top:1px dashed #ddd;margin-top:3px"><b>'+(zh?'期末余额':'Saldo akhir')+'</b><b>'+rp(x.bal)+'</b></div></div>';return r;}).join('')+'</div>';
  return h;}
 function md(d){var m=/\d{4}-(\d{2})-(\d{2})/.exec(d||''),mn=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];if(!m)return '—';return L==='zh'?Number(m[1])+'/'+Number(m[2]):Number(m[2])+' '+mn[Number(m[1])-1];}
@@ -1283,8 +1283,8 @@ function mLabelEnd(p){var zh=L==='zh',m=/^(\d{4})(\d{2})$/.exec(p),mn=['Jan','Fe
 function pcDetail(me,title){var zh=L==='zh',d=me&&me.det;if(!me||!d||!d.ok)return (me&&d&&!d.ok?'<div class="guide" style="margin:0 0 10px">'+(zh?'逐笔明细正在和 Finance 汇总核对，先显示月度汇总。':'Rincian per transaksi sedang dicocokkan dengan Finance; sementara ditampilkan ringkasan per bulan.')+'</div>':'')+pcHist(me,title);
  var h=pcHist({bal:me.bal,hist:[]},title).replace(/<div class="card"><b>[\s\S]*$/,'');
  var row=function(l,v,c,b){return '<div style="display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-top:1px dashed #ddd;font-size:14px'+(b?';font-weight:700':'')+'"><span'+(b?'':' class="muted"')+'>'+l+'</span><span style="color:'+(c||'#111')+'">'+v+'</span></div>';};
- var T={r:[zh?'申请':'Pengajuan','#2e7d32','+ ',zh?'到账':'Diterima'],w:[zh?'核销':'Realisasi','#c62828','− ',zh?'通过':'Disetujui'],b:[zh?'归还':'Pengembalian','#c62828','− ',zh?'到账':'Diterima']};
- var c='<div class="card"><b>'+(zh?'收支明细':'Rincian transaksi')+'</b><div class="small muted" style="margin-bottom:2px">'+(zh?'本月和上个月逐笔显示；绿色 = 申请领出，红色 = 核销 / 归还':'Bulan ini & bulan lalu per transaksi; hijau = pengajuan, merah = realisasi / pengembalian')+'</div>';
+ var T={r:[zh?'申请':'Pengajuan','#2e7d32','+ ',zh?'到账':'Diterima'],w:[zh?'核销':'Realisasi','#c62828','− ',zh?'通过':'Disetujui'],b:[zh?'还款':'Pengembalian','#c62828','− ',zh?'到账':'Diterima']};
+ var c='<div class="card"><b>'+(zh?'收支明细':'Rincian transaksi')+'</b><div class="small muted" style="margin-bottom:2px">'+(zh?'本月和上个月逐笔显示；绿色 = 申请领出，红色 = 核销 / 还款':'Bulan ini & bulan lalu per transaksi; hijau = pengajuan, merah = realisasi / pengembalian')+'</div>';
  c+=row(mLabelBefore(d.from),rp(d.open),'#555',1);
  var months=[];d.ev.forEach(function(e){if(months.indexOf(e.m)<0)months.push(e.m);});Object.keys(d.ends||{}).forEach(function(m){if(months.indexOf(m)<0)months.push(m);});months.sort();
  var cur=months[months.length-1];
@@ -1297,7 +1297,8 @@ function pcDetail(me,title){var zh=L==='zh',d=me&&me.det;if(!me||!d||!d.ok)retur
    if(has&&open)c+=e.it.map(function(x){var nm=String(x[0]).split('｜');nm=(zh?nm[0]:(nm[1]||nm[0])).trim();return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0 3px 12px;border-left:2px solid #eee;margin-top:3px"><span>'+esc(nm)+(x[1]?' · '+esc(x[1]):'')+(x[2]?'<br><span class="muted small">'+esc(x[2])+'</span>':'')+'</span><span style="white-space:nowrap">'+rp(x[3])+'</span></div>';}).join('');
    c+='</div>';});
   if(m!==cur&&d.ends&&d.ends[m]!=null)c+=row(mLabelEnd(m),rp(d.ends[m]),'#111',1);});
- c+='<div style="display:flex;justify-content:space-between;padding:10px 0 2px;border-top:2px solid #111;margin-top:6px;font-size:15px"><b>'+(zh?'当前余额':'Saldo saat ini')+'</b><b>'+rp(me.bal)+'</b></div></div>';
+ c+='<div style="display:flex;justify-content:space-between;padding:10px 0 2px;border-top:2px solid #111;margin-top:6px;font-size:15px"><b>'+(zh?'当前余额':'Saldo saat ini')+'</b><b>'+rp(me.bal)+'</b></div>'
+  +((d.pend||[]).length?'<div style="margin-top:8px;padding:8px 10px;background:#fff8e1;border-radius:8px"><div class="small"><b>'+(zh?'等财务确认到账，还没扣余额':'Menunggu konfirmasi Finance, saldo belum berkurang')+'</b></div>'+d.pend.map(function(e){return '<div class="small" style="display:flex;justify-content:space-between;padding:3px 0"><span>'+md(e.d)+' · '+(zh?'还款审批 ':'Pengajuan pengembalian ')+esc(e.id)+'</span><span>'+rp(e.a)+'</span></div>';}).join('')+'<div class="small muted">'+(zh?'财务在银行流水里找到这笔转账并确认后，才从余额里扣。':'Saldo berkurang setelah Finance menemukan transfer ini di mutasi bank dan mengonfirmasinya.')+'</div></div>':'')+'</div>';
  var old=(me.hist||[]).filter(function(x){return !/^\d{6}$/.test(x.p)||x.p<d.from});
  if(old.length)c+=S.finOld?pcHist({bal:me.bal,hist:old}).replace(/^<div class="card">[\s\S]*?<\/div><\/div>/,'').replace(zh?'历史记录（按月）':'Riwayat per bulan',zh?'更早的月度汇总':'Ringkasan bulan sebelumnya'):'<div class="pcmore" onclick="S.finOld=1;render()">'+(zh?'查看更早的月度汇总':'Lihat ringkasan bulan sebelumnya')+' ▾</div>';
  return h+c;}
