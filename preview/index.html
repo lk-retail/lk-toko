@@ -874,7 +874,7 @@ function sayaRows(H) {
     entryRow(PIN, zh ? '帮助 · 怎么打开定位' : 'Bantuan · Cara menyalakan lokasi', zh ? '打卡需要定位，安卓和 iPhone 的设置步骤' : 'Absen butuh lokasi · langkah Android & iPhone', 'fn:geoHelp()', true) + '</div>';
 }
 
-// ---------- 本店货品（2026-11-21，决策记录 624–636）：看这一轮补货单、写备注；货到了确认收货或拒收（只能拒一次）----------
+// ---------- 本店货品（2026-11-21，决策记录 D625–D637）：看这一轮补货单、写备注；货到了确认收货或拒收（只能拒一次）----------
 var GD_API = 'https://wyhkkxwrxzmahbvzhsbg.supabase.co/functions/v1/toko-api'; // 2026-11-22 起货品接口也走 toko-api，接口名前加 goods.
 function gdApi(fn, args) {
   return fetch(GD_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'goods.' + fn, args: [S.sess.token].concat(args || []) }) })
@@ -958,11 +958,11 @@ function gdBanner() { gdPeek(); var o = S.gdp && S.gdp.o; if (o && o.stage === '
   if (!o || (o.stage !== 'shipped' && o.stage !== 'returned')) return '';
   return '<div class="card" onclick="S.gd=null;go(\'goods\')" style="cursor:pointer;background:var(--y);border:0;display:flex;justify-content:space-between;align-items:center"><div><b>' + (L === 'zh' ? '补货到了，请核对后确认收货' : 'Kiriman barang datang — cek & konfirmasi') + '</b><div style="font-size:13px">' + esc(o.to_no || '') + ' · ' + Number(o.q) + (L === 'zh' ? ' 件' : ' pcs') + '</div></div><span style="font-size:22px">›</span></div>'; }
 
-// ---------- 报修与反馈 + LK School（2026-11-21，决策记录 642）----------
+// ---------- 报修与反馈 + LK School（2026-11-21，决策记录 D643）----------
 // 报修：大类 → 小类 → 影响营业吗 → 描述 → 照片 1–4 张，交给维修负责人；本店同类单子还没关时先问「是同一个问题吗」
 // 反馈：开放式，交给本区运营经理；违规举报：保密，只有指定的人看得到，可以匿名
 // LK School：学习 / 考试 / 我的记录；必学要考过才算完成，推到「任务」和首页
-// 照片满 12 个月按规定删除后（决策记录 646），原来的位置显示说明，不显示破图
+// 照片满 12 个月按规定删除后（决策记录 D647），原来的位置显示说明，不显示破图
 document.addEventListener('error', function (e) { var el = e.target; if (!el || el.tagName !== 'IMG' || el.dataset.gone) return; var s = el.getAttribute('src') || ''; if (s.indexOf('/storage/v1/') < 0 && s !== '') return; el.dataset.gone = 1; var d = document.createElement('div'); var zh = (typeof L !== 'undefined' ? L : 'id') === 'zh'; d.textContent = zh ? '照片已按规定删除（超过 12 个月）或暂时打不开' : 'Foto sudah dihapus sesuai aturan (lebih dari 12 bulan) atau belum bisa dibuka'; d.style.cssText = 'display:flex;align-items:center;justify-content:center;text-align:center;background:#f3f3f1;color:#6b6b6b;font-size:11px;line-height:1.3;padding:6px;border-radius:8px;box-sizing:border-box;width:' + (el.width || 96) + 'px;min-height:' + (el.height || 64) + 'px'; el.replaceWith(d); }, true);
 // 2026-11-22 起上报、培训都走 toko-api：LP_API / SC_API 现在是接口名前缀（lapor. / school.）
 var LP_API = 'lapor.', SC_API = 'school.';
