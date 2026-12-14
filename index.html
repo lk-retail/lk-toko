@@ -187,7 +187,7 @@ var TX = {
     sending: 'Mengirim…', upl: 'Mengunggah foto…', needPhoto: 'Ambil foto dulu', got: 'Absen tercatat', ptsGot: 'poin', 
     
     shiftN: { F: 'Full', M: 'Pagi', E: 'Malam' },
-    rules: 'Aturan poin', rule: [['ABSEN MASUK', ''], ['Datang ≥ 20 mnt lebih awal', '+3'], ['10–20 mnt lebih awal', '+2.5'], ['0–10 mnt lebih awal', '+2'], ['Telat 0–10 mnt', '0'], ['Telat 10–20 mnt', '−2'], ['Telat 20–30 mnt', '−3'], ['Telat > 30 mnt', '−5'], ['PULANG', ''], ['Absen pulang tepat waktu (10 mnt sebelum s/d 2 jam sesudah shift selesai)', '+2'], ['Absen pulang 2–3 jam sesudah shift selesai', '0'], ['Lewat 3 jam sesudah shift selesai: absen pulang ditutup, lapor ke HR', '—'], ['Pulang 10–20 mnt lebih awal', '−2'], ['Pulang 20–30 mnt lebih awal', '−3'], ['Pulang > 30 mnt lebih awal', '−5'], ['TUGAS HARIAN', ''], ['Cek Awal Shift selesai ≤ 30 mnt setelah absen masuk', '+1'], ['Laporan Akhir Shift dikirim', '+1'], ['Laporan Penutupan Harian dikirim malam itu (orang yang mengirim; "Tidak bisa isi" tidak dapat poin)', '+1'], ['LAINNYA', ''], ['Izin / cuti yang sudah disetujui', '0'], ['Tidak masuk tanpa izin (HR konfirmasi)', '−10'], ['Kuis aturan LK School (sekali)', '+5'], ['Konfirmasi terima barang tepat waktu (≤ 5 hari setelah dikirim; orang yang menekan konfirmasi)', '+3'], ['PERINGKAT', ''], ['Poin sama: yang lebih sedikit potongan di atas, lalu rata-rata datang lebih awal', ''], ['Yang tampil peringkat 1–10 (poin sama, peringkat sama); poin 0 tidak tampil', ''], ['Tanggal 1–7: tampil peringkat final bulan lalu', ''], ['Salah hitung? Lapor ke atasan dalam 3 hari', '']],
+    rules: 'Aturan poin', rule: [['ABSEN MASUK', ''], ['Datang ≥ 20 mnt lebih awal', '+3'], ['10–20 mnt lebih awal', '+2.5'], ['0–10 mnt lebih awal', '+2'], ['Telat 0–10 mnt', '0'], ['Telat 10–20 mnt', '−2'], ['Telat 20–30 mnt', '−3'], ['Telat > 30 mnt', '−5'], ['PULANG', ''], ['Absen pulang tepat waktu (10 mnt sebelum s/d 2 jam sesudah shift selesai)', '+2'], ['Absen pulang 2–3 jam sesudah shift selesai', '0'], ['Lewat 3 jam sesudah shift selesai: absen pulang ditutup, lapor ke HR', '—'], ['Pulang 10–20 mnt lebih awal', '−2'], ['Pulang 20–30 mnt lebih awal', '−3'], ['Pulang > 30 mnt lebih awal', '−5'], ['TUGAS HARIAN', ''], ['Cek Awal Shift selesai ≤ 30 mnt setelah absen masuk', '+1'], ['Laporan Akhir Shift dikirim', '+1'], ['Laporan Penutupan Harian dikirim malam itu (orang yang mengirim; "Tidak bisa isi" tidak dapat poin)', '+1'], ['LAINNYA', ''], ['Izin / cuti yang sudah disetujui', '0'], ['Tidak masuk tanpa izin (HR konfirmasi)', '−10'], ['Kuis aturan LK School (sekali)', '+5'], ['Konfirmasi terima barang tepat waktu (≤ 5 hari setelah dikirim; orang yang menekan konfirmasi)', '+3'], ['Tugas toko dikirim sebelum batas waktu (orang yang mengirim; lewat batas tetap bisa kirim, 0 poin)', '+3'], ['PERINGKAT', ''], ['Poin sama: yang lebih sedikit potongan di atas, lalu rata-rata datang lebih awal', ''], ['Yang tampil peringkat 1–10 (poin sama, peringkat sama); poin 0 tidak tampil', ''], ['Tanggal 1–7: tampil peringkat final bulan lalu', ''], ['Salah hitung? Lapor ke atasan dalam 3 hari', '']],
     logout: 'Keluar', lang: 'Bahasa', test: 'AKUN TES — tidak masuk peringkat',
     
     
@@ -242,7 +242,7 @@ var TX = {
     sending: '提交中…', upl: '正在上传照片…', needPhoto: '请先拍照', got: '打卡成功', ptsGot: '分', 
     
     shiftN: { F: '全天', M: '早班', E: '晚班' },
-    rules: '积分规则', rule: [['上班打卡', ''], ['提前 ≥ 20 分钟', '+3'], ['提前 10–20 分钟', '+2.5'], ['提前 0–10 分钟', '+2'], ['迟到 0–10 分钟', '0'], ['迟到 10–20 分钟', '−2'], ['迟到 20–30 分钟', '−3'], ['迟到 30 分钟以上', '−5'], ['下班', ''], ['下班打卡准时（下班前 10 分钟到下班后 2 小时）', '+2'], ['下班后 2–3 小时打卡', '0'], ['下班后超过 3 小时：不能再打卡，找 HR', '—'], ['早走 10–20 分钟', '−2'], ['早走 20–30 分钟', '−3'], ['早走 30 分钟以上', '−5'], ['每天的任务', ''], ['上班检查：上班打卡后 30 分钟内交完', '+1'], ['下班问卷：交了', '+1'], ['营业日报：当晚交完（给交的人；点「填不了」不给）', '+1'], ['其他', ''], ['事先批准的请假', '0'], ['无故缺勤（HR 确认）', '−10'], ['LK School 规则小测验（一次）', '+5'], ['按时确认收货（货发出后 5 天内，给点确认的人）', '+3'], ['排名', ''], ['同分：扣分次数少的在前，再比平均提前到店', ''], ['排行榜显示第 1–10 名（同分同名次）；0 分不上榜', ''], ['每月 1–7 号显示上个月最终排名', ''], ['觉得算错：3 天内找上级申诉', '']],
+    rules: '积分规则', rule: [['上班打卡', ''], ['提前 ≥ 20 分钟', '+3'], ['提前 10–20 分钟', '+2.5'], ['提前 0–10 分钟', '+2'], ['迟到 0–10 分钟', '0'], ['迟到 10–20 分钟', '−2'], ['迟到 20–30 分钟', '−3'], ['迟到 30 分钟以上', '−5'], ['下班', ''], ['下班打卡准时（下班前 10 分钟到下班后 2 小时）', '+2'], ['下班后 2–3 小时打卡', '0'], ['下班后超过 3 小时：不能再打卡，找 HR', '—'], ['早走 10–20 分钟', '−2'], ['早走 20–30 分钟', '−3'], ['早走 30 分钟以上', '−5'], ['每天的任务', ''], ['上班检查：上班打卡后 30 分钟内交完', '+1'], ['下班问卷：交了', '+1'], ['营业日报：当晚交完（给交的人；点「填不了」不给）', '+1'], ['其他', ''], ['事先批准的请假', '0'], ['无故缺勤（HR 确认）', '−10'], ['LK School 规则小测验（一次）', '+5'], ['按时确认收货（货发出后 5 天内，给点确认的人）', '+3'], ['门店任务截止前交（给交的人；过了截止还能交，0 分）', '+3'], ['排名', ''], ['同分：扣分次数少的在前，再比平均提前到店', ''], ['排行榜显示第 1–10 名（同分同名次）；0 分不上榜', ''], ['每月 1–7 号显示上个月最终排名', ''], ['觉得算错：3 天内找上级申诉', '']],
     logout: '退出登录', lang: '语言', test: '测试账号 — 不进排名',
     
     
@@ -315,7 +315,7 @@ function api(fn, args, tries) {
 }
 function toast(m) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2800); }
 function busy(m) { var b = document.getElementById('busy'); if (!m) { if (b) b.remove(); return; } if (!b) { b = document.createElement('div'); b.id = 'busy'; b.className = 'busy'; document.body.appendChild(b); } b.textContent = m; }
-function logout() { if (S.sess) api('logout', [S.sess.token], 0).catch(function () {}); S.sess = null; S.home = null; S.pc = null; S.gd = null; S.gdp = null; S.pn = null; S.ss = {}; S.pnPre = 0; S.ssPre = 0; localStorage.removeItem('tk_sess'); try { Object.keys(localStorage).filter(function (k) { return k.indexOf('tk_home_') === 0 || k.indexOf('tk_cal_') === 0 || k.indexOf('tk_pc_') === 0 || k.indexOf('tk_pn_') === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} S.view = 'home'; render(); }
+function logout() { if (S.sess) api('logout', [S.sess.token], 0).catch(function () {}); S.sess = null; S.home = null; S.pc = null; S.gd = null; S.gdp = null; S.tkp = null; S.tk = null; S.skuL = null; S.pn = null; S.ss = {}; S.pnPre = 0; S.ssPre = 0; localStorage.removeItem('tk_sess'); try { Object.keys(localStorage).filter(function (k) { return k.indexOf('tk_home_') === 0 || k.indexOf('tk_cal_') === 0 || k.indexOf('tk_pc_') === 0 || k.indexOf('tk_pn_') === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} S.view = 'home'; render(); }
 
 // ---------- 照片：长边 1280、JPEG 0.8（2026-11-22 从 1600 降到 1280，省空间），加水印（和 LK Hub 一样：时间、门店、人名、拍的是什么、GPS）----------
 // 时间用服务器给的门店当地时间校正，改手机时间没用
@@ -421,7 +421,7 @@ function render() {
   if (!S.sess) { a.innerHTML = vHb() + vLogin(); if (S._li) { document.getElementById('eid').value = S._li[0]; document.getElementById('pw').value = S._li[1]; S._li = null; } return; }
   if (S.sess.mustChange) { a.innerHTML = vHb() + vNewPw(); return; }
   var v = S.view, h = '';
-  if (v === 'home') h = vHome(); else if (v === 'notices') h = vNotices(); else if (v === 'absen') h = vAbsen(); else if (v === 'poin') h = vPoin(); else if (v === 'saya') h = vSaya(); else if (v === 'pw') h = vMyPw(); else if (v === 'sales') h = vSales(); else if (v === 'mysales') h = vMySales(); else if (v === 'rec') h = vRec(); else if (v === 'tugas') h = vTugas(); else if (v === 'mystore') h = vMyStore(); else if (v === 'mypc') h = vMyPc(); else if (v === 'goods') h = vGoods();
+  if (v === 'home') h = vHome(); else if (v === 'notices') h = vNotices(); else if (v === 'absen') h = vAbsen(); else if (v === 'poin') h = vPoin(); else if (v === 'saya') h = vSaya(); else if (v === 'pw') h = vMyPw(); else if (v === 'sales') h = vSales(); else if (v === 'mysales') h = vMySales(); else if (v === 'rec') h = vRec(); else if (v === 'tugas') h = vTugas(); else if (v === 'tugasx') h = vTugasX(); else if (v === 'mystore') h = vMyStore(); else if (v === 'mypc') h = vMyPc(); else if (v === 'goods') h = vGoods();
   else if ((window.XV || {})[v]) h = XV[v]();
   if (v === 'home' || v === 'poin' || v === 'saya' || v === 'tugas') h += vNav();
   a.innerHTML = vHb() + h;
@@ -608,11 +608,11 @@ function vHome() {
     var nt = ((S.scp && S.scp.todo) || []).length;
     return '<div class="live" onclick="scGo(0)">' + ic + t('more')[k] + '<br><small' + (nt ? ' style="color:var(--r);font-weight:700"' : '') + '>' + (nt ? (L === 'zh' ? nt + ' 份必学' : nt + ' wajib') : (L === 'zh' ? '学习 · 考试' : 'Belajar · ujian')) + '</small></div>'; }).join('') + '</div>';
   // 首页三个入口都已上线：货品（本店货品）、报修与反馈、LK School（2026-11-21）
-  return top + nx + todayCard + scTodoCard() + salesCard(H) + pts + more;
+  return top + nx + todayCard + tkTodoCard() + scTodoCard() + salesCard(H) + pts + more;
 }
 function vNav() {
   var items = [['home', IC.home], ['tugas', IC.task], ['poin', IC.star], ['saya', IC.user]];
-  var dot = (S.gdp && S.gdp.task) || (S.scp && (S.scp.todo || []).length);
+  var dot = (S.gdp && S.gdp.task) || (S.scp && (S.scp.todo || []).length) || (S.tkp && (S.tkp.todo || []).length);
   return '<div class="nav">' + items.map(function (x, k) { return '<a href="#" class="' + (S.view === x[0] ? 'on' : '') + '" onclick="go(\'' + x[0] + '\');return false" style="position:relative">' + x[1] + t('nav')[k] + (x[0] === 'tugas' && dot ? '<span style="position:absolute;top:4px;right:calc(50% - 16px);width:9px;height:9px;border-radius:5px;background:#e5322d"></span>' : '') + '</a>'; }).join('') + '</div>';
 }
 function go(v) {
@@ -682,7 +682,8 @@ function sendAbsen() {
 }
 function taskRsnZh(r) { // 任务项积分（11/29 #63）的原因在后台是印尼文，中文界面换成中文
   var m = /^Cek Awal Shift selesai (\d+) mnt setelah absen masuk$/.exec(r || ''); if (m) return '上班检查（打卡后 ' + m[1] + ' 分钟交完）';
-  if (r === 'Laporan Akhir Shift terkirim') return '下班问卷（已提交）'; if (r === 'Laporan Penutupan Harian terkirim') return '营业日报（已提交）'; return '';
+  if (r === 'Laporan Akhir Shift terkirim') return '下班问卷（已提交）'; if (r === 'Laporan Penutupan Harian terkirim') return '营业日报（已提交）';
+  m = /^Tugas toko tepat waktu: ([\s\S]*)$/.exec(r || ''); if (m) return '门店任务按时完成：' + m[1]; return '';
 }
 function rsn(r) {
   if (L === 'zh' && taskRsnZh(r)) return taskRsnZh(r);
@@ -875,12 +876,74 @@ function vTugas() {
   var h = '<div class="top" style="padding:8px 18px 10px"><div class="name">' + t('taskT') + '</div></div>' +
     '<div style="padding:12px 14px 8px"><div style="display:flex;background:#e6e4df;border-radius:12px;padding:3px">' + t('taskTabs').map(function (n, k) { return '<button onclick="S.tkTab=' + k + ';render()" style="flex:1;border:0;border-radius:10px;padding:9px 2px;font-size:13px;font-weight:' + (k === k0 ? '700;background:#fff;color:#000;box-shadow:0 1px 3px rgba(0,0,0,.12)' : '500;background:transparent;color:#6b6b6b') + '">' + n + '</button>'; }).join('') + '</div></div>';
   h += gkRow;
-  if (!list.length && gk) return h;
+  // 门店任务（#113）：运营发的任务，在确认收货下面；已完成的进「已完成」
+  tkPeek(); var TP = S.tkp || {}, tl = k0 ? (TP.done || []) : (TP.todo || []);
+  if (tl.length) h += '<div class="card" style="padding:0">' + tl.map(function (x, i) { return tkRow(x, k0, i === tl.length - 1); }).join('') + '</div>';
+  if (!list.length && (gk || tl.length)) return h;
   if (!list.length) return h + '<div class="card" style="text-align:center;padding:28px 18px"><div style="width:52px;height:52px;margin:0 auto 10px;color:#b0b0ab">' + IC.task + '</div><div style="font-size:17px;font-weight:700">' + t(k0 ? 'taskLogT' : 'taskSoonT') + '</div><div style="font-size:14px;color:var(--g);margin-top:8px;line-height:1.5">' + t(k0 ? 'taskLogS' : 'taskSoonS') + '</div></div>';
   return h + '<div class="card" style="padding:0">' + list.map(function (x, i) {
     var go_ = x.type === 'mat' ? 'scOpen(' + x.id + ')' : 'scGo(1)';
     return '<div onclick="' + (k0 ? '' : go_) + '" style="display:flex;gap:12px;align-items:center;padding:14px 16px;' + (k0 ? '' : 'cursor:pointer;') + (i < list.length - 1 ? 'border-bottom:1px solid var(--line)' : '') + '"><div style="width:40px;height:40px;border-radius:10px;background:' + (k0 ? 'var(--okb)' : 'var(--y)') + ';display:flex;align-items:center;justify-content:center;flex:none"><span style="width:22px;height:22px;display:block">' + IC.book + '</span></div><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700">' + esc(x.title) + '</div><div style="font-size:12px;color:var(--g);margin-top:2px">LK School · ' + (k0 ? (L === 'zh' ? '已完成 ' : 'Selesai ') + String(x.at || '').slice(5) : (x.viewed ? (L === 'zh' ? '已学，去考试' : 'Sudah dibaca, ikut ujian') : (L === 'zh' ? '必学，学完考过才算完成' : 'Wajib, selesai jika lulus ujian')) + (x.due ? ' · ' + scDue(x.due) : '')) + '</div></div>' + (k0 ? '' : '<span style="font-size:22px;color:var(--g)">›</span>') + '</div>';
   }).join('') + '</div>';
+}
+// ---------- 门店任务（待开发 #113）：运营在 LK Hub 发的任务，按门店交，店里一个人交就算完成；截止前交 +3（给交的人），过了截止还能交，0 分 ----------
+function tkPeek(force) { var P = S.tkp; if (!S.sess || (!force && P && Date.now() - P.at < 600000)) return; S.tkp = { at: Date.now(), todo: P && P.todo, done: P && P.done }; xApi('task.', 'list', []).then(function (r) { S.tkp = { at: Date.now(), todo: r.todo || [], done: r.done || [], today: r.today }; if (S.view === 'home' || S.view === 'tugas') render(); }).catch(function () {}); }
+function tkDue(d) { return zi(String(d).slice(5).replace('-', '/') + ' 截止', 'batas ' + String(d).slice(8) + '/' + String(d).slice(5, 7)); }
+function tkMulti() { return ((S.home && S.home.stores) || []).length > 1; }
+function tkRow(x, done, last) {
+  var sub = done ? zi('已完成 ', 'Selesai ') + String(x.subAt || '').slice(5, 10) + ' · ' + esc(x.byName || x.byNick || '') + (x.onTime ? ' · +3' : zi(' · 过了截止', ' · lewat batas'))
+    : (x.late ? '<span style="color:var(--r);font-weight:700">' + zi('已过截止，交了不加分', 'Lewat batas, tetap kirim (0 poin)') + '</span>' : tkDue(x.due) + zi(' · 按时交 +3 分', ' · tepat waktu +3 poin'));
+  return '<div onclick="tkOpen(' + x.id + ',\'' + esc(x.store) + '\')" style="display:flex;gap:12px;align-items:center;padding:14px 16px;cursor:pointer;' + (last ? '' : 'border-bottom:1px solid var(--line)') + '"><div style="width:40px;height:40px;border-radius:10px;background:' + (done ? 'var(--okb)' : 'var(--y)') + ';display:flex;align-items:center;justify-content:center;flex:none"><span style="width:22px;height:22px;display:block">' + IC.task + '</span></div><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700">' + esc(x.title) + '</div><div style="font-size:12px;color:var(--g);margin-top:2px">' + (tkMulti() ? esc(x.storeName) + ' · ' : '') + sub + '</div></div><span style="font-size:22px;color:var(--g)">›</span></div>';
+}
+function tkTodoCard() {
+  tkPeek(); var td = (S.tkp && S.tkp.todo) || []; if (!td.length) return '';
+  var first = td.slice().sort(function (a, b) { return a.due < b.due ? -1 : 1; })[0], late = td.filter(function (x) { return x.late; }).length;
+  return '<div class="card" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;border:2px solid var(--y)" onclick="S.tkTab=0;go(\'tugas\')"><div><b>' + zi('门店任务：还有 ' + td.length + ' 条没交', 'Tugas toko: ' + td.length + ' belum dikirim') + '</b><div style="font-size:13px;color:var(--g);margin-top:2px">' + (late ? '<span style="color:var(--r);font-weight:700">' + zi(late + ' 条已过截止', late + ' lewat batas') + '</span> · ' : zi('最早 ', 'Paling awal ') + tkDue(first.due) + ' · ') + zi('按时交 +3 分', 'tepat waktu +3 poin') + '</div></div><span style="font-size:22px">›</span></div>';
+}
+function tkOpen(id, store) { S.tk = { id: id, store: store, photos: [], ans: {}, d: null }; go('tugasx'); window.scrollTo(0, 0); xApi('task.', 'get', [id, store]).then(function (r) { if (!S.tk || S.tk.id !== id) return; S.tk.d = r; render(); }).catch(function (e) { if (S.tk) S.tk.err = e.message; render(); }); }
+function tkPick(inp) {
+  var f = inp.files && inp.files[0], K = S.tk; if (!f || !K || !K.d) return; var mx = K.d.task.photoMax;
+  if (K.photos.length >= mx) return toast(zi('最多 ' + mx + ' 张', 'Maksimal ' + mx + ' foto'));
+  busy('…'); compress(f, 'L:' + zi('门店任务', 'Tugas toko') + ' · ' + String(K.d.task.title).slice(0, 30)).then(function (d) { busy(); K.photos.push(d); render(); }).catch(function () { busy(); toast(t('err')); });
+}
+function tkAns(i, v) { if (S.tk) S.tk.ans[i] = v; }
+function tkSubmit() {
+  var K = S.tk, T = K.d.task, qs = T.questions || [], ans = qs.map(function (q, i) { return String(K.ans[i] || '').trim(); });
+  if (K.photos.length < T.photoMin) return toast(zi('至少拍 ' + T.photoMin + ' 张照片', 'Minimal ' + T.photoMin + ' foto'));
+  if (ans.some(function (x) { return !x; })) return toast(zi('每个问题都要回答', 'Jawab semua pertanyaan'));
+  busy(zi('上传中…', 'Mengunggah…'));
+  xApi('task.', 'submit', [T.id, T.store, { photos: K.photos, answers: ans }]).then(function (r) {
+    busy(); toast(r.points ? zi('已提交 +' + r.points + ' 分', 'Terkirim +' + r.points + ' poin') : zi('已提交（过了截止，不加分）', 'Terkirim (lewat batas, 0 poin)'));
+    S.tkp = null; tkPeek(true); S.tkTab = 1; go('tugas');
+  }).catch(function (e) {
+    busy(); var m = e.message || '';
+    toast(/ALREADY_DONE/.test(m) ? zi('同事已经交了，这家店完成了', 'Rekan sudah kirim, tugas toko ini selesai') : /CANCELLED/.test(m) ? zi('任务已被撤回', 'Tugas sudah dibatalkan') : /PHOTO_COUNT/.test(m) ? zi('照片张数不对', 'Jumlah foto tidak sesuai') : /NEED_ANSWER/.test(m) ? zi('每个问题都要回答', 'Jawab semua pertanyaan') : t('err'));
+    if (/ALREADY_DONE|CANCELLED/.test(m)) { S.tkp = null; tkPeek(true); go('tugas'); }
+  });
+}
+function vTugasX() {
+  var K = S.tk, h = '<div class="page"><button class="back" onclick="S.tk=null;go(\'tugas\')">' + t('back') + '</button>';
+  if (!K) { go('tugas'); return h + '</div>'; }
+  if (K.err) return h + '<div class="card">' + (/NOT_FOUND|NO_ACCESS/.test(K.err) ? zi('找不到这条任务（可能已撤回）', 'Tugas tidak ditemukan (mungkin dibatalkan)') : t('err')) + '</div></div>';
+  if (!K.d) return h + '<div class="card">' + t('loading') + '</div></div>';
+  var T = K.d.task, sb = K.d.sub, late = T.due < K.d.today, ss = (S.home && S.home.stores) || [], sn = (ss.filter(function (x) { return x.id === T.store; })[0] || {}).name || T.store;
+  h += '<h2>' + esc(T.title) + '</h2></div><div class="card"><div style="font-size:13px;color:var(--g)">' + esc(sn) + ' · ' + tkDue(T.due) + '</div>'
+    + (T.cancelled ? '<div class="info" style="margin-top:8px">' + zi('任务已被撤回', 'Tugas sudah dibatalkan') + '</div>' : '')
+    + (T.body ? '<div style="font-size:15px;line-height:1.55;margin-top:10px;white-space:pre-wrap">' + esc(T.body) + '</div>' : '') + '</div>';
+  if (sb) {
+    h += '<div class="card"><b style="color:var(--ok)">' + zi('已完成', 'Selesai') + '</b><div style="font-size:13px;color:var(--g);margin-top:2px">' + esc(sb.byName || sb.byNick) + ' · ' + String(sb.at || '').slice(0, 16).replace('T', ' ') + (sb.onTime ? ' · +3' : zi(' · 过了截止', ' · lewat batas')) + '</div>'
+      + ((sb.photos || []).length ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' + sb.photos.map(function (p) { return '<img src="' + esc(p) + '" style="width:88px;height:88px;object-fit:cover;border-radius:8px">'; }).join('') + '</div>' : '')
+      + (T.questions || []).map(function (q, i) { return '<div style="margin-top:10px;font-size:13px;color:var(--g)">' + esc(q) + '</div><div style="font-size:15px;white-space:pre-wrap">' + esc((sb.answers || [])[i] || '') + '</div>'; }).join('') + '</div>';
+    return h + '<div style="height:40px"></div>';
+  }
+  if (T.cancelled) return h;
+  h += '<div class="card">' + (late ? '<div class="info" style="margin-bottom:10px">' + zi('已过截止，还能交，但不加分', 'Sudah lewat batas. Tetap bisa kirim, tapi 0 poin') + '</div>' : '<div style="font-size:13px;color:var(--g);margin-bottom:10px">' + zi('店里一个人交就算完成；截止前交 +3 分，给交的人', 'Cukup satu orang di toko yang kirim; sebelum batas +3 poin untuk yang mengirim') + '</div>');
+  if (T.photoMax) h += '<label class="f">' + zi('照片', 'Foto') + ' <span style="font-weight:400;color:var(--g)">' + (T.photoMin ? zi('至少 ' + T.photoMin + ' 张，', 'minimal ' + T.photoMin + ', ') : '') + zi('最多 ' + T.photoMax + ' 张', 'maksimal ' + T.photoMax) + '</span></label><div style="display:flex;gap:8px;flex-wrap:wrap">'
+    + K.photos.map(function (p, i) { return '<img src="' + p + '" style="width:80px;height:80px;object-fit:cover;border-radius:8px" onclick="S.tk.photos.splice(' + i + ',1);render()">'; }).join('')
+    + (K.photos.length < T.photoMax ? '<label style="width:80px;height:80px;border:2px dashed #bbb;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:28px;color:#999">+<input type="file" accept="image/*" capture="environment" data-step="tugas" data-hint="' + esc(zi('任务照片', 'Foto tugas')) + '" style="display:none" onchange="tkPick(this)"></label>' : '') + '</div>'
+    + (K.photos.length ? '<div style="font-size:12px;color:var(--g);margin-top:4px">' + zi('点照片可以删掉重拍', 'Ketuk foto untuk hapus') + '</div>' : '');
+  h += (T.questions || []).map(function (q, i) { return '<label class="f" style="margin-top:12px">' + esc(q) + '</label><textarea class="in" rows="2" oninput="tkAns(' + i + ',this.value)">' + esc(K.ans[i] || '') + '</textarea>'; }).join('');
+  return h + '<button class="btn" onclick="tkSubmit()">' + zi('提交', 'Kirim') + '</button></div><div style="height:40px"></div>';
 }
 function entryRow(ic, title, sub, go_, last) {
   return '<div' + (go_ ? ' onclick="' + (go_.indexOf('fn:') === 0 ? go_.slice(3) : 'go(\'' + go_ + '\')') + '"' : '') + ' style="display:flex;align-items:center;gap:14px;padding:14px 16px;' + (go_ ? 'cursor:pointer;' : '') + (last ? '' : 'border-bottom:1px solid var(--line)') + '"><div style="width:44px;height:44px;border-radius:12px;background:var(--y);display:flex;align-items:center;justify-content:center;flex:none"><span style="width:24px;height:24px;display:block">' + ic + '</span></div><div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:700">' + title + '</div><div style="font-size:13px;color:var(--g);margin-top:2px">' + sub + '</div></div><div style="font-size:22px;color:' + (go_ ? 'var(--g)' : 'transparent') + '">›</div></div>';
@@ -903,7 +966,7 @@ function sayaRows(H) {
     entryRow(PIN, zh ? '帮助 · 怎么打开定位' : 'Bantuan · Cara menyalakan lokasi', zh ? '打卡需要定位，安卓和 iPhone 的设置步骤' : 'Absen butuh lokasi · langkah Android & iPhone', 'fn:geoHelp()', true) + '</div>';
 }
 
-// ---------- 本店货品（2026-11-21，决策记录 624–636）：看这一轮补货单、写备注；货到了确认收货或拒收（只能拒一次）----------
+// ---------- 本店货品（2026-11-21，决策记录 D625–D637）：看这一轮补货单、写备注；货到了确认收货或拒收（只能拒一次）----------
 var GD_API = 'https://okzfaepdfeolsmurwtft.supabase.co/functions/v1/toko-api'; // 2026-11-22 起货品接口也走 toko-api，接口名前加 goods.
 function gdApi(fn, args) {
   return fetch(GD_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'goods.' + fn, args: [S.sess.token].concat(args || []) }) })
@@ -1005,11 +1068,11 @@ function gdSub() { gdPeek(); var o = S.gdp && S.gdp.o; return o ? gdStg(o.stage)
 // 首页不再挂补货卡片（待开发第 7 行②）：锁定后在通知里发「本轮补货已确定」，收货走「任务」页
 function gdBanner() { gdPeek(); return ''; }
 
-// ---------- 报修与反馈 + LK School（2026-11-21，决策记录 642）----------
+// ---------- 报修与反馈 + LK School（2026-11-21，决策记录 D643）----------
 // 报修：大类 → 小类 → 影响营业吗 → 描述 → 照片 1–4 张，交给维修负责人；本店同类单子还没关时先问「是同一个问题吗」
 // 反馈：开放式，交给本区运营经理；违规举报：保密，只有指定的人看得到，可以匿名
 // LK School：学习 / 考试 / 我的记录；必学要考过才算完成，推到「任务」和首页
-// 照片满 12 个月按规定删除后（决策记录 646），原来的位置显示说明，不显示破图
+// 照片满 12 个月按规定删除后（决策记录 D647），原来的位置显示说明，不显示破图
 document.addEventListener('error', function (e) { var el = e.target; if (!el || el.tagName !== 'IMG' || el.dataset.gone) return; var s = el.getAttribute('src') || ''; if (s.indexOf('/storage/v1/') < 0 && s !== '') return; el.dataset.gone = 1; var d = document.createElement('div'); var zh = (typeof L !== 'undefined' ? L : 'id') === 'zh'; d.textContent = zh ? '照片已按规定删除（超过 12 个月）或暂时打不开' : 'Foto sudah dihapus sesuai aturan (lebih dari 12 bulan) atau belum bisa dibuka'; d.style.cssText = 'display:flex;align-items:center;justify-content:center;text-align:center;background:#f3f3f1;color:#6b6b6b;font-size:11px;line-height:1.3;padding:6px;border-radius:8px;box-sizing:border-box;width:' + (el.width || 96) + 'px;min-height:' + (el.height || 64) + 'px'; el.replaceWith(d); }, true);
 // 2026-11-22 起上报、培训都走 toko-api：LP_API / SC_API 现在是接口名前缀（lapor. / school.）
 var LP_API = 'lapor.', SC_API = 'school.';
@@ -1804,11 +1867,40 @@ function ckSend() {
 // ---------- ③ 下班问卷：6 题（1–5 必答），交了以后能「Tambah」补充 ----------
 var SV_CATS = [['Device', 'device'], ['Cartridge', 'cartridge'], ['Liquid', 'liquid'], ['Lainnya', '其他']];
 var LOST_WHY2 = [['Stok habis', '断货'], ['Varian atau nikotin tidak ada', '口味或尼古丁浓度没有'], ['Harga kemahalan', '嫌贵'], ['Lainnya', '其他']];
+// #43（12/15）：分类按 SKU Master Subcategory (L2) 分三组；「想买没买到」「质量 / 退换货」的产品从商品清单搜索选择（选了自动带出分类），搜不到还能手打；「问了我们不卖的」照旧手打
+var SV_CAT_ZH = { 'open system': 'open system', 'closed system': 'closed system', other: '其他', Lainnya: '其他' };
+function skuLoad() { if (S.skuL || !S.sess) return; S.skuL = { loading: 1 }; api('skuList', [S.sess.token], 2).then(function (r) { S.skuL = { items: r.items || [], groups: r.groups || [] }; if (S.view === 'survey') render(); }).catch(function () { S.skuL = null; }); }
+function svCatSel(path, val) {
+  var G = (S.skuL && S.skuL.groups) || [['open system', ['POD Device', 'MOD Device', 'Refillable Cartridge', 'Saltnic Liquid', 'Freebase Liquid', 'Pods Friendly Liquid']], ['closed system', ['Closed System Device', 'Closed System Cartridge', 'Disposable Vape']], ['other', ['Accessories', 'Lainnya']]];
+  var known = [].concat.apply([], G.map(function (g) { return g[1]; }));
+  return '<select class="in sm" onchange="svSet(\'' + path + '\',this.value)"><option value="">—</option>' + (val && known.indexOf(val) < 0 ? '<option selected>' + esc(val) + '</option>' : '') + G.map(function (g) { return '<optgroup label="' + esc(L === 'zh' ? SV_CAT_ZH[g[0]] || g[0] : g[0] === 'other' ? 'Lainnya' : g[0]) + '">' + g[1].map(function (c) { return '<option value="' + esc(c) + '"' + (c === val ? ' selected' : '') + '>' + esc(c === 'Lainnya' && L === 'zh' ? '其他' : c) + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select>';
+}
+function skuFind(q) {
+  var I = (S.skuL && S.skuL.items) || [], w = String(q || '').toLowerCase().split(/\s+/).filter(Boolean); if (!w.length) return [];
+  var out = []; for (var i = 0; i < I.length && out.length < 8; i++) { var n = (I[i][1] + ' ' + I[i][2] + ' ' + I[i][0]).toLowerCase(); if (w.every(function (x) { return n.indexOf(x) >= 0; })) out.push(I[i]); }
+  return out;
+}
+// 产品框：打字 = 手打（清掉编码），下面列出匹配的商品，点一个 = 选中（带编码和分类）
+function skuBox(list, i, r, ph) {
+  var id = 'sk_' + list + '_' + i;
+  if (r.code) return '<div class="in sm" style="display:flex;align-items:center;gap:8px;background:#f6f6f3"><span style="flex:1;min-width:0"><b>' + esc(r.product) + '</b><br><span style="font-size:12px;color:var(--g)">' + esc(r.code) + (r.cat ? ' · ' + esc(r.cat) : '') + '</span></span><button class="rm" style="position:static" onclick="skuClear(\'' + list + '\',' + i + ')">×</button></div>';
+  return '<input class="in sm" id="' + id + '" value="' + esc(r.product || '') + '" placeholder="' + esc(zi('搜商品名，例如 RELX Red Apple', 'Cari nama produk, mis. RELX Red Apple')) + '" oninput="skuType(\'' + list + '\',' + i + ',this.value)" autocomplete="off"><div id="' + id + '_s">' + skuSug(list, i, r.product) + '</div>';
+}
+function skuSug(list, i, q) {
+  if (!String(q || '').trim()) return '';
+  if (!S.skuL || S.skuL.loading) return '<div style="font-size:12px;color:var(--g);padding:4px 2px">' + t('loading') + '</div>';
+  var m = skuFind(q);
+  return (m.length ? '<div style="border:1px solid var(--line);border-radius:10px;margin-top:4px;overflow:hidden">' + m.map(function (x, k) { return '<div onclick="skuPick(\'' + list + '\',' + i + ',\'' + esc(x[0]) + '\')" style="padding:8px 10px;font-size:14px;cursor:pointer;' + (k ? 'border-top:1px solid var(--line)' : '') + '"><b>' + esc(x[1]) + '</b><div style="font-size:12px;color:var(--g)">' + esc(x[3]) + ' · ' + esc(x[0]) + '</div></div>'; }).join('') + '</div>' : '')
+    + '<div style="font-size:12px;color:var(--g);padding:4px 2px">' + (m.length ? zi('点一个商品；清单里没有就照写的保存（手打）', 'Pilih produk; kalau tidak ada di daftar, teks yang diketik disimpan') : zi('清单里搜不到，按写的保存（记得选分类）', 'Tidak ada di daftar, disimpan sesuai ketikan (pilih kategori)')) + '</div>';
+}
+function skuType(list, i, v) { var r = S.sv.a[list][i]; r.product = v; delete r.code; svSave(); var el = document.getElementById('sk_' + list + '_' + i + '_s'); if (el) el.innerHTML = skuSug(list, i, v); }
+function skuPick(list, i, code) { var x = ((S.skuL && S.skuL.items) || []).filter(function (y) { return y[0] === code; })[0]; if (!x) return; var r = S.sv.a[list][i]; r.product = x[1]; r.code = x[0]; if (list !== 'quality') r.cat = x[3]; svSave(); render(); }
+function skuClear(list, i) { var r = S.sv.a[list][i]; r.product = ''; delete r.code; svSave(); render(); setTimeout(function () { var el = document.getElementById('sk_' + list + '_' + i); if (el) el.focus(); }, 30); }
 function lblZ(x) { return L === 'zh' ? x[1] : x[0]; }
 function svNew2() { return { a: { lost: [], ask: [], quality: [], factors: [] }, bad: {}, startedAt: new Date().toISOString() }; }
 function svEnter() {
   var F = flow() || {}; S.svApp = !!F.survey;
-  var d = dLoad(S.svApp ? 'svadd' : 'sv'); S.sv = d && d.a ? d : svNew2(); S.sv.bad = {};
+  var d = dLoad(S.svApp ? 'svadd' : 'sv'); S.sv = d && d.a ? d : svNew2(); S.sv.bad = {}; skuLoad();
 }
 function svSave() { dSave(S.svApp ? 'svadd' : 'sv', S.sv); }
 function svSet(path, v) { var o = S.sv.a, k = path.split('.'); for (var i = 0; i < k.length - 1; i++) o = o[k[i]]; o[k[k.length - 1]] = v; svSave(); }
@@ -1828,8 +1920,8 @@ function rm2(list, i) { return '<button class="rm" onclick="S.sv.a.' + list + '.
 function svLines(list, withWhy) {
   var a = S.sv.a;
   return a[list].map(function (r, i) { var p = list + '.' + i + '.';
-    return '<div class="rowb">' + rm2(list, i) + '<label class="f">' + t('prod') + '</label>' + inp2(p + 'product', r.product, t('ph1')) +
-      '<div class="two"><div><label class="f">' + t('catL') + '</label>' + sel2(p + 'cat', r.cat, SV_CATS) + '</div>' +
+    return '<div class="rowb">' + rm2(list, i) + '<label class="f">' + t('prod') + '</label>' + (list === 'lost' ? skuBox(list, i, r) : inp2(p + 'product', r.product, t('ph1'))) +
+      '<div class="two"><div><label class="f">' + t('catL') + '</label>' + svCatSel(p + 'cat', r.cat) + '</div>' +
       (withWhy ? '<div><label class="f">' + t('why') + '</label>' + sel2(p + 'why', r.why, LOST_WHY2) + '</div>' : '') + '</div>' +
       '<label class="f">' + (withWhy ? t('howMany') : t('askHow')) + '</label>' + step2(p + 'n', r.n) + '</div>'; }).join('') +
     '<button class="add" onclick="S.sv.a.' + list + '.push({cat:\'\',why:\'\',n:1});svSave();render()">' + t('addProd') + '</button>';
@@ -1837,7 +1929,7 @@ function svLines(list, withWhy) {
 function svFact2(i) { var f = FACT[i][0], x = S.sv.a.factors, j = x.indexOf(f); if (j >= 0) x.splice(j, 1); else x.push(f); svSave(); render(); }
 function svQual() {
   return S.sv.a.quality.map(function (r, i) { var p = 'quality.' + i + '.';
-    return '<div class="rowb">' + rm2('quality', i) + '<label class="f">' + t('prod') + '</label>' + inp2(p + 'product', r.product, t('ph4')) +
+    return '<div class="rowb">' + rm2('quality', i) + '<label class="f">' + t('prod') + '</label>' + skuBox('quality', i, r) +
       '<div class="two"><div><label class="f">' + t('problem') + '</label><select class="in sm" onchange="svSet(\'' + p + 'type\',this.value)">' + QT.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === r.type ? ' selected' : '') + '>' + esc(lbl2(o)) + '</option>'; }).join('') + '</select></div><div><label class="f">' + t('qtyL') + '</label>' + step2(p + 'n', r.n) + '</div></div>' +
       '<label class="f">' + t('whatHap') + '</label>' + inp2(p + 'note', r.note, t('ph4n')) + '</div>'; }).join('') +
     '<button class="add" onclick="S.sv.a.quality.push({type:QT[0][0],n:1});svSave();render()">' + t('addOne') + '</button>';
