@@ -1087,7 +1087,7 @@ function gdApi(fn, args) {
 }
 function gdT(zh, id) { return L === 'zh' ? zh : id; }
 var GDS = { open: ['系统已分配，周一 12:00 前运营还可能调整', 'Sudah dialokasi, Ops masih bisa ubah s/d Senin 12:00'], locked: ['已锁定，仓库在备货', 'Sudah dikunci, gudang sedang menyiapkan'], confirmed: ['仓库已确认，准备发出', 'Gudang sudah konfirmasi, siap dikirim'],
-  shipped: ['货已发出，到了请核对后确认', 'Barang dikirim — cek lalu konfirmasi'], rejected: ['你们已拒收，等仓库处理', 'Kamu menolak, tunggu gudang'], redo: ['仓库在处理拒收', 'Gudang sedang memproses penolakan'], returned: ['仓库已处理，请在 POS 确认收货', 'Gudang sudah proses, terima di POS lalu konfirmasi'], received: ['已确认收货', 'Sudah diterima'] };
+  shipped: ['货已发出，到了请核对后确认', 'Barang dikirim — cek lalu konfirmasi'], rejected: ['你们已拒收，等仓库处理', 'Kamu menolak, tunggu gudang'], redo: ['仓库在处理拒收', 'Gudang sedang memproses penolakan'], returned: ['仓库已处理，请在 POS 确认收货', 'Gudang sudah proses, terima di POS lalu konfirmasi'], received: ['已确认收货', 'Sudah diterima'], cancelled: ['已取消（不发货），不用收货', 'Dibatalkan (tidak dikirim), tidak perlu diterima'] };   // #130
 var GD_RK = { qty: ['数量不对', 'Jumlah tidak sesuai'], damaged: ['有损坏', 'Ada yang rusak'], wrong: ['发错货', 'Barang salah'], other: ['其他', 'Lainnya'] };
 function gdStg(s) { var x = GDS[s] || [s, s]; return L === 'zh' ? x[0] : x[1]; }
 function gdLoad(sid) { S.gd = S.gd || {}; S.gd.loading = 1; gdApi('tkGoods', [sid || S.gd.store || '']).then(function (r) { S.gd = { d: r, store: r.store, notes: {}, rj: null, cf: null, tab: (S.gd && S.gd.tab) || 'order' }; S.gdp = { at: Date.now(), o: r.order, task: r.task }; if (S.view === 'goods') render(); }).catch(function (e) { S.gd = { err: e.message }; if (S.view === 'goods') render(); }); }
