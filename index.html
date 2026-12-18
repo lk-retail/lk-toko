@@ -55,7 +55,7 @@ button{font-family:inherit}
 .pts .big{font-size:30px;font-weight:800}.pts .big small{font-size:13px;font-weight:600;color:var(--g);margin-left:4px}
 .pts .gap{font-size:13px;text-align:right}.pts .gap b{display:block;font-size:15px}
 .sub{font-size:12px;color:var(--g);margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
-.more{display:flex;gap:10px;margin:0 14px 12px}
+.more{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 14px 12px}
 .more div{flex:1;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 6px;text-align:center;font-size:12px;color:#000}
 .more div.soon{opacity:.45}
 .more div.live{cursor:pointer;border:2px solid var(--y)}
@@ -315,7 +315,7 @@ function api(fn, args, tries) {
 }
 function toast(m) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2800); }
 function busy(m) { var b = document.getElementById('busy'); if (!m) { if (b) b.remove(); return; } if (!b) { b = document.createElement('div'); b.id = 'busy'; b.className = 'busy'; document.body.appendChild(b); } b.textContent = m; }
-function logout() { if (S.sess) api('logout', [S.sess.token], 0).catch(function () {}); S.sess = null; S.home = null; S.pc = null; S.gd = null; S.gdp = null; S.tkp = null; S.tk = null; S.cap = null; S.ca = null; S.skuL = null; S.pn = null; S.ss = {}; S.pnPre = 0; S.ssPre = 0; localStorage.removeItem('tk_sess'); try { Object.keys(localStorage).filter(function (k) { return k.indexOf('tk_home_') === 0 || k.indexOf('tk_cal_') === 0 || k.indexOf('tk_pc_') === 0 || k.indexOf('tk_pn_') === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} S.view = 'home'; render(); }
+function logout() { if (S.sess) api('logout', [S.sess.token], 0).catch(function () {}); S.sess = null; S.home = null; S.pc = null; S.gd = null; S.gdp = null; S.tkp = null; S.tk = null; S.cap = null; S.ca = null; S.otp = null; S.ot = null; S.skuL = null; S.pn = null; S.ss = {}; S.pnPre = 0; S.ssPre = 0; localStorage.removeItem('tk_sess'); try { Object.keys(localStorage).filter(function (k) { return k.indexOf('tk_home_') === 0 || k.indexOf('tk_cal_') === 0 || k.indexOf('tk_pc_') === 0 || k.indexOf('tk_pn_') === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} S.view = 'home'; render(); }
 
 // ---------- 照片：长边 1280、JPEG 0.8（2026-11-22 从 1600 降到 1280，省空间），加水印（和 LK Hub 一样：时间、门店、人名、拍的是什么、GPS）----------
 // 时间用服务器给的门店当地时间校正，改手机时间没用
@@ -606,13 +606,13 @@ function vHome() {
     if (k === 0) return '<div class="live" onclick="S.gd=null;go(\'goods\')">' + ic + t('more')[k] + '<br><small>' + (L === 'zh' ? '补货 · 收货 · 库存' : 'Kiriman · stok') + '</small></div>';
     if (k === 1) return '<div class="live" onclick="lpGo()">' + ic + t('more')[k] + '<br><small>' + (L === 'zh' ? '报修 · 反馈' : 'Perbaikan · masukan') + '</small></div>';
     var nt = ((S.scp && S.scp.todo) || []).length;
-    return '<div class="live" onclick="scGo(0)">' + ic + t('more')[k] + '<br><small' + (nt ? ' style="color:var(--r);font-weight:700"' : '') + '>' + (nt ? (L === 'zh' ? nt + ' 份必学' : nt + ' wajib') : (L === 'zh' ? '学习 · 考试' : 'Belajar · ujian')) + '</small></div>'; }).join('') + '</div>';
+    return '<div class="live" onclick="scGo(0)">' + ic + t('more')[k] + '<br><small' + (nt ? ' style="color:var(--r);font-weight:700"' : '') + '>' + (nt ? (L === 'zh' ? nt + ' 份必学' : nt + ' wajib') : (L === 'zh' ? '学习 · 考试' : 'Belajar · ujian')) + '</small></div>'; }).join('') + otTile() + '</div>';   // #164：Open Tester 放第二行第一个（一行 3 个，Victory 12/18 定）
   // 首页三个入口都已上线：货品（本店货品）、报修与反馈、LK School（2026-11-21）
-  return top + nx + todayCard + caTodoCard() + tkTodoCard() + scTodoCard() + salesCard(H) + pts + more;
+  return top + nx + todayCard + caTodoCard() + tkTodoCard() + otTodoCard() + scTodoCard() + salesCard(H) + pts + more;
 }
 function vNav() {
   var items = [['home', IC.home], ['tugas', IC.task], ['poin', IC.star], ['saya', IC.user]];
-  var dot = (S.gdp && S.gdp.task) || (S.scp && (S.scp.todo || []).length) || (S.tkp && (S.tkp.todo || []).length) || caAct().length;
+  var dot = (S.gdp && S.gdp.task) || (S.scp && (S.scp.todo || []).length) || (S.tkp && (S.tkp.todo || []).length) || caAct().length || ((S.otp && S.otp.stores) || []).some(function (x) { return x.toOpen || x.back; });
   return '<div class="nav">' + items.map(function (x, k) { return '<a href="#" class="' + (S.view === x[0] ? 'on' : '') + '" onclick="go(\'' + x[0] + '\');return false" style="position:relative">' + x[1] + t('nav')[k] + (x[0] === 'tugas' && dot ? '<span style="position:absolute;top:4px;right:calc(50% - 16px);width:9px;height:9px;border-radius:5px;background:#e5322d"></span>' : '') + '</a>'; }).join('') + '</div>';
 }
 function go(v) {
@@ -877,6 +877,7 @@ function vTugas() {
   var h = '<div class="top" style="padding:8px 18px 10px"><div class="name">' + t('taskT') + '</div></div>' +
     '<div style="padding:12px 14px 8px"><div style="display:flex;background:#e6e4df;border-radius:12px;padding:3px">' + t('taskTabs').map(function (n, k) { return '<button onclick="S.tkTab=' + k + ';render()" style="flex:1;border:0;border-radius:10px;padding:9px 2px;font-size:13px;font-weight:' + (k === k0 ? '700;background:#fff;color:#000;box-shadow:0 1px 3px rgba(0,0,0,.12)' : '500;background:transparent;color:#6b6b6b') + '">' + n + '</button>'; }).join('') + '</div></div>';
   h += caSection(k0);   // #131 检核整改：最上面
+  if (!k0) h += otTodoCard();   // #164 Open Tester：已批准待开封、被退回、初始登记没做
   h += gkRow;
   // 门店任务（#113）：运营发的任务，在确认收货下面；已完成的进「已完成」
   tkPeek(); var TP = S.tkp || {}, tl = k0 ? (TP.done || []) : (TP.todo || []);
@@ -2539,6 +2540,296 @@ fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-
  window.pzOpen=function(list,idx){open(list,idx||0);};
  document.addEventListener('click',function(e){var el=e.target;if(!isPhoto(el)||V)return;var g=group(el);e.preventDefault();e.stopPropagation();open(g.map(function(x){return x.currentSrc||x.src;}),Math.max(0,g.indexOf(el)));},true);
 })();
+// ---------- Open Tester（待开发 #164，Victory 12/18 定）----------
+// 首页图块「Open Tester」（第二行第一个）→ 本店在用、待审批、已批准待开封；申请新 tester（来源 A 门店库存开封 / B 非门店库存）；
+// 批准后上传开封照片；用完 / 报废；初始登记（每店一次）；门店记录（同店所有人的记录，写明谁操作）。审批在 LK Hub。
+var OT_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3h6"/><path d="M10 3v5l-4.5 9A2.5 2.5 0 0 0 7.7 21h8.6a2.5 2.5 0 0 0 2.2-4L14 8V3"/><path d="M7.5 15h9"/></svg>';
+var OT_CAT = { device: 'device', cartridge: 'cartridge', liquid: 'liquid', other: ['其他', 'Lainnya'] };
+var OT_RS = { used: ['正常用完', 'Habis normal'], burnt: ['糊芯', 'Gosong'], leak: ['漏油', 'Bocor'], old: ['用太久', 'Terlalu lama dipakai'], broken: ['不能用', 'Tidak bisa dipakai'],
+  fault: ['故障', 'Error / tidak berfungsi'], damaged: ['损坏', 'Rusak fisik'], other: ['其他（写说明）', 'Lainnya (tulis keterangan)'],
+  init_miss: ['初始登记漏报', 'Terlewat saat data awal'], no_apply: ['门店未申请私自开封', 'Dibuka tanpa pengajuan'], init_over: ['初始登记多报', 'Kelebihan saat data awal'], dup: ['重复记录', 'Tercatat dobel'] };
+var OT_ENDRS = { liquid: ['used', 'other'], cartridge: ['burnt', 'leak', 'old', 'broken', 'other'], device: ['fault', 'damaged', 'other'], other: ['used', 'damaged', 'other'] };
+var OT_TYPE = { apply: ['申请', 'Pengajuan'], init: ['初始登记', 'Data awal'], end: ['用完 / 报废', 'Habis / rusak'], adj: ['主管校正', 'Koreksi atasan'] };
+var OT_ST = { pending: ['待审批', 'Menunggu persetujuan', '#fff8d6'], back: ['已退回', 'Dikembalikan', '#fde2e1'], open: ['已批准，待开封', 'Disetujui, belum dibuka', '#FDCD17'], done: ['已完成', 'Selesai', '#e6f4ea'], withdrawn: ['已撤销', 'Dibatalkan', '#eee'] };
+var OT_ACT = { submit: ['提交', 'Kirim'], resubmit: ['修改后重新提交', 'Kirim ulang'], ok: ['批准', 'Disetujui'], back: ['退回', 'Dikembalikan'], withdraw: ['撤销', 'Dibatalkan'], open: ['上传开封照片', 'Upload foto buka'] };
+var OT_ERR = { OVER_IN_USE: ['数量超过在用数（同事已经报了的也算进去了）', 'Jumlah melebihi yang dipakai (termasuk yang sudah dilaporkan rekan)'], NEED_SOURCE: ['先选来源', 'Pilih sumber dulu'], NEED_SRC_TYPE: ['选「品牌赠送」还是「仓库分配」', 'Pilih "Dari brand" atau "Dari gudang"'],
+  NEED_ITEMS: ['至少选一个产品', 'Pilih minimal 1 produk'], BAD_QTY: ['数量要填 1 以上的整数', 'Jumlah harus angka bulat ≥ 1'], DUP_SKU: ['同一个产品选了两次', 'Produk yang sama dipilih dua kali'], NEED_REASON: ['每个都要选原因', 'Pilih alasan untuk setiap produk'],
+  NEED_NOTE: ['选了「其他」要写说明', 'Pilih "Lainnya" harus tulis keterangan'], PHOTO_COUNT: ['照片数量不对（1–9 张）', 'Jumlah foto tidak sesuai (1–9)'], WASTAGE_PHOTO_COUNT: ['要上传 POS 报损截图（1–9 张）', 'Upload screenshot wastage POS (1–9)'],
+  OPEN_PHOTO_COUNT: ['要上传开封照片（1–9 张）', 'Upload foto tester (1–9)'], ALREADY_OPENED: ['同事已经上传过开封照片了', 'Rekan sudah upload foto buka'], ALREADY_PENDING: ['同事已经重新提交了', 'Rekan sudah kirim ulang'],
+  INIT_EXISTS: ['这家店的初始登记同事已经提交了', 'Data awal toko ini sudah dikirim rekan'], NOT_APPROVED: ['还没批准', 'Belum disetujui'], WITHDRAWN: ['已经撤销了', 'Sudah dibatalkan'], BAD_STATUS: ['状态变了，请刷新', 'Status berubah, muat ulang'],
+  BAD_SKU: ['SKU Master 里没有这个产品', 'Produk tidak ada di SKU Master'], NO_ACCESS: ['没有权限', 'Tidak ada akses'], NOT_FOUND: ['找不到了', 'Tidak ditemukan'] };
+function otErr(e) { var m = String((e && e.message) || e || ''); for (var k in OT_ERR) if (m.indexOf(k) >= 0) { var c = m.split(':')[1]; return toast(zi(OT_ERR[k][0], OT_ERR[k][1]) + (c && S.ot && S.ot.skuMap && S.ot.skuMap[c] ? ' · ' + S.ot.skuMap[c][1] : '')); } toast(t('err')); }
+function otT(a) { return a ? (typeof a === 'string' ? a : zi(a[0], a[1])) : ''; }
+function otSid() { return S.home && S.home.store ? S.home.store.id : ''; }
+function otSname() { return S.home && S.home.store ? S.home.store.name : ''; }
+function otPill(st) { var x = OT_ST[st] || [st, st, '#eee']; return '<span style="background:' + x[2] + ';border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;white-space:nowrap">' + zi(x[0], x[1]) + '</span>'; }
+function otSrc(src, d) { return src === 'other' ? zi('非门店库存', 'Bukan stok toko') + (d && d.srcType ? ' · ' + (d.srcType === 'brand' ? zi('品牌赠送', 'Dari brand') : zi('仓库分配', 'Dari gudang')) : '') : zi('门店库存开封', 'Dari stok toko'); }
+
+// 首页 / 今天页提醒：几家店合起来（已批准待开封、被退回、初始登记没做）
+function otPeek(force) { var P = S.otp; if (!S.sess || (!force && P && Date.now() - P.at < 600000)) return; S.otp = { at: Date.now(), stores: (P && P.stores) || [] }; xApi('ot.', 'peek', []).then(function (r) { S.otp = { at: Date.now(), stores: r.stores || [] }; if (S.view === 'home' || S.view === 'tugas') render(); }).catch(function () {}); }
+function otTodoCard() {
+  otPeek(); var ss = (S.otp && S.otp.stores) || []; if (!ss.length) return '';
+  var o = 0, b = 0, ni = []; ss.forEach(function (x) { o += x.toOpen; b += x.back; if (x.noInit) ni.push(x.id); });
+  var lines = [];
+  if (o) lines.push('<b>' + zi(o + ' 张已批准，待开封上传照片', o + ' disetujui, belum upload foto buka') + '</b>');
+  if (b) lines.push('<span style="color:var(--r);font-weight:700">' + zi(b + ' 张被退回，要修改或撤销', b + ' dikembalikan, ubah atau batalkan') + '</span>');
+  if (ni.length) lines.push(zi('还没做初始登记', 'Data awal belum diisi') + (ss.length > 1 ? '（' + ni.length + '）' : ''));
+  if (!lines.length) return '';
+  return '<div class="card" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;border:2px solid #141414" onclick="otGo()"><div><b>Open Tester</b><div style="font-size:13px;margin-top:2px;line-height:1.5">' + lines.join('<br>') + '</div></div><span style="font-size:22px">›</span></div>';
+}
+function otTile() {
+  var ss = (S.otp && S.otp.stores) || [], n = 0; ss.forEach(function (x) { n += x.toOpen + x.back; });
+  return '<div class="live" onclick="otGo()">' + OT_IC + 'Open Tester<br><small' + (n ? ' style="color:var(--r);font-weight:700"' : '') + '>' + (n ? zi(n + ' 张要处理', n + ' perlu ditindak') : zi('申请 · 在用 · 用完', 'Pengajuan · Dipakai · Habis')) + '</small></div>';
+}
+
+// ---------- 主页面 ----------
+function otGo() { S.ot = { d: null, sku: S.ot && S.ot.sku && S.ot.skuSid === otSid() ? S.ot.sku : null, skuSid: otSid(), skuMap: S.ot && S.ot.skuMap }; go('ot'); otLoad(); }
+function otLoad() { var sid = otSid(); if (!sid) return; xApi('ot.', 'home', [sid]).then(function (r) { if (!S.ot) S.ot = {}; S.ot.d = r; S.ot.err = null; render(); }).catch(function (e) { if (S.ot) S.ot.err = e.message; render(); }); }
+function otSkus(cb) {
+  var sid = otSid(); if (S.ot.sku && S.ot.skuSid === sid) return cb && cb();
+  xApi('ot.', 'skus', [sid]).then(function (r) { S.ot.sku = r.items || []; S.ot.skuSid = sid; var m = {}; S.ot.sku.forEach(function (x) { m[x[0]] = x; }); S.ot.skuMap = m; if (cb) cb(); render(); }).catch(function () { toast(t('err')); });
+}
+function otHead(title, back) { return '<div class="page"><button class="back" onclick="' + (back || "go('home')") + '">' + t('back') + '</button><h2>' + title + '</h2>' + (tkMulti() ? '<div style="font-size:13px;color:var(--g);margin-top:2px">' + esc(otSname()) + zi('（换店请回首页顶部切换）', ' (ganti toko di atas halaman utama)') + '</div>' : '') + '</div>'; }
+XV.ot = function () {
+  var O = S.ot || {}, h = otHead('Open Tester');
+  if (O.err) return h + '<div class="card">' + t('err') + '</div>';
+  if (!O.d) return h + '<div class="card">' + t('loading') + '</div>';
+  var D = O.d, C = D.counts;
+  h += '<div class="card" style="display:flex;text-align:center">' + [[C.inUse, zi('使用中', 'Dipakai')], [C.pending, zi('待审批', 'Menunggu')], [C.toOpen, zi('已批准待开封', 'Belum dibuka')]].map(function (x) { return '<div style="flex:1"><div style="font-size:24px;font-weight:800">' + x[0] + '</div><div style="font-size:12px;color:var(--g)">' + x[1] + '</div></div>'; }).join('') + '</div>';
+  // 初始登记
+  if (!D.init || D.init.st !== 'done') {
+    var I = D.init;
+    h += '<div class="card" style="border:2px solid #141414"><b>' + zi('初始登记（每家店一次）', 'Data awal (sekali per toko)') + '</b><div style="font-size:13px;line-height:1.55;margin-top:4px">'
+      + zi('把店里现在已经开着的 tester 全部登记进来（liquid、cartridge、device 都要），选来源、填数量、拍现场照片。批准后这些 tester 变成「使用中」，以后用完 / 报废就从这里选。', 'Daftarkan semua tester yang sekarang sudah terbuka di toko (liquid, cartridge, device), pilih sumber, isi jumlah, foto kondisi. Setelah disetujui, tester ini masuk "Dipakai" dan bisa dipilih saat habis / rusak.') + '</div>'
+      + (I && I.st === 'pending' ? '<div class="info" style="margin-top:8px">' + zi(esc(I.by) + ' 已提交 · 审核中', esc(I.by) + ' sudah kirim · menunggu persetujuan') + '</div><button class="btn btn2" onclick="otDoc(' + I.id + ')">' + zi('查看', 'Lihat') + '</button>'
+        : I && I.st === 'back' ? '<div class="info" style="margin-top:8px;color:var(--r)">' + zi('被退回：', 'Dikembalikan: ') + esc(I.backNote) + '</div><button class="btn" onclick="otDoc(' + I.id + ')">' + zi('修改或撤销', 'Ubah atau batalkan') + '</button>'
+        : '<button class="btn" onclick="otForm(\'init\')">' + zi('开始初始登记', 'Mulai data awal') + '</button>') + '</div>';
+  }
+  h += '<div style="display:flex;gap:10px;margin:0 14px 12px"><button class="btn" style="margin:0" onclick="otForm(\'apply\')">' + zi('申请新 Tester', 'Ajukan tester baru') + '</button><button class="btn btn2" style="margin:0" onclick="otForm(\'end\')"' + (C.inUse ? '' : ' disabled') + '>' + zi('提交用完 / 报废', 'Lapor habis / rusak') + '</button></div>';
+  // 需要处理的单据
+  var act = D.docs.filter(function (d) { return d.st === 'open' || d.st === 'back' || d.st === 'pending'; });
+  if (act.length) h += '<div class="card" style="padding:0"><div style="padding:12px 16px 4px;font-size:12px;font-weight:700;color:var(--g)">' + zi('进行中', 'Sedang berjalan') + '</div>' + act.map(otRow).join('') + '</div>';
+  // 使用中清单
+  var groups = [['device', 'device'], ['cartridge', 'cartridge'], ['liquid', 'liquid'], ['other', zi('其他', 'Lainnya')]];
+  h += '<div class="card"><b>' + zi('使用中', 'Sedang dipakai') + '</b>';
+  if (!D.items.length) h += '<div style="font-size:13px;color:var(--g);margin-top:6px">' + zi('还没有在用的 tester', 'Belum ada tester yang dipakai') + '</div>';
+  groups.forEach(function (g) {
+    var xs = D.items.filter(function (x) { return x.cat === g[0]; }); if (!xs.length) return;
+    h += '<div style="font-size:12px;font-weight:700;color:var(--g);margin-top:12px">' + g[1] + ' · ' + xs.reduce(function (a, x) { return a + x.qty; }, 0) + '</div>' + xs.map(function (x) {
+      return '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)"><div style="min-width:0"><div style="font-size:14px;font-weight:600">' + esc(x.name) + '</div><div style="font-size:12px;color:var(--g)">' + esc(x.brand) + ' · ' + esc(x.code) + ' · ' + zi('最早开封 ', 'Dibuka ') + esc(x.first)
+        + (x.other ? ' · ' + zi('库存 ' + x.stock + ' · 非库存 ' + x.other, 'stok ' + x.stock + ' · non-stok ' + x.other) : '') + (x.held ? ' · <span style="color:var(--r)">' + zi(x.held + ' 个已报用完 / 报废，待审批', x.held + ' dilaporkan, menunggu') + '</span>' : '') + '</div></div><div style="font-size:18px;font-weight:800">' + x.qty + '</div></div>';
+    }).join('');
+  });
+  h += '</div>';
+  // 门店记录
+  var rec = D.docs.filter(function (d) { return act.indexOf(d) < 0; });
+  h += '<div class="card" style="padding:0"><div style="padding:12px 16px 4px;font-size:12px;font-weight:700;color:var(--g)">' + zi('门店记录（同店所有人的，最近 90 天）', 'Riwayat toko (semua staf, 90 hari)') + '</div>' + (rec.length ? rec.map(otRow).join('') : '<div style="padding:8px 16px 14px;font-size:13px;color:var(--g)">' + zi('暂无', 'Belum ada') + '</div>') + '</div>';
+  return h + '<div style="height:40px"></div>';
+};
+function otRow(d) {
+  var sub = d.items.slice(0, 2).map(function (x) { return esc(x.name) + ' ×' + x.qty; }).join('，') + (d.items.length > 2 ? zi(' 等 ' + d.items.length + ' 个', ' +' + (d.items.length - 2)) : '');
+  var hint = d.st === 'open' ? (d.source === 'other' ? zi('请拍 tester 照片上传', 'Upload foto tester') : zi('请先在 POS 做报损，再上传截图和照片', 'Input wastage di POS, lalu upload')) : d.st === 'back' ? zi('退回：', 'Alasan: ') + esc(d.backNote) : '';
+  return '<div onclick="otDoc(' + d.id + ')" style="cursor:pointer;padding:12px 16px;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:14px">' + otT(OT_TYPE[d.type]) + (d.type === 'adj' ? (d.dir === 'add' ? ' +' : ' −') : '') + '</b>' + otPill(d.st) + '</div>'
+    + '<div style="font-size:13px;margin-top:3px">' + sub + '</div><div style="font-size:12px;color:var(--g);margin-top:2px">' + esc(d.lastBy || d.by) + ' · ' + esc(String(d.submittedAt).slice(5)) + (d.type === 'apply' ? ' · ' + otSrc(d.source, d) : '') + '</div>'
+    + (hint ? '<div style="font-size:12px;margin-top:3px;' + (d.st === 'back' ? 'color:var(--r)' : 'font-weight:700') + '">' + hint + '</div>' : '') + '</div>';
+}
+
+// ---------- 申请 / 初始登记 / 用完·报废 表单 ----------
+function otForm(type, doc) {
+  var D = S.ot.d; if (!D) return;
+  var F = { type: type, id: doc ? doc.id : 0, source: doc ? doc.source : '', srcType: doc ? doc.srcType : '', srcNote: doc ? doc.srcNote : '', note: doc ? doc.note : '', photos: doc ? (doc.photos || []).map(function (p) { return { id: p, url: p }; }) : [], items: [], q: '', cat: '' };
+  if (doc) { F.orig = {}; doc.items.forEach(function (x) { F.orig[x.code] = (F.orig[x.code] || 0) + x.qty; }); }
+  if (doc) F.items = doc.items.map(function (x) { return { code: x.code, name: x.name, brand: x.brand, l2: x.l2, cat: x.cat, qty: x.qty, source: x.source, reason: x.reason, note: x.note, photos: (x.photos || []).map(function (p) { return { id: p, url: p }; }) }; });
+  S.ot.f = F;
+  if (type === 'apply') { try { if (!localStorage.getItem('tk_ot_intro')) F.intro = 1; } catch (e) {} }
+  if (type !== 'end') otSkus();
+  go('otForm');
+}
+function otPickSku(code) {
+  var F = S.ot.f, x = S.ot.skuMap[code]; if (!x) return;
+  if (F.items.some(function (y) { return y.code === code && (F.type !== 'init' || y.source === F.initSrc); })) return toast(zi('已经选了', 'Sudah dipilih'));
+  F.items.push({ code: x[0], name: x[1], brand: x[2], l2: x[3], cat: x[4], qty: 1, source: F.type === 'init' ? (F.initSrc || 'stock') : F.source, stop: x[5], pos: x[6] });
+  F.q = ''; render();
+}
+function otSkuSearch() {
+  var F = S.ot.f, L0 = S.ot.sku; if (!L0) return '<div style="font-size:13px;color:var(--g);margin-top:8px">' + t('loading') + '</div>';
+  var q = String(F.q || '').trim().toLowerCase(), cats = [['', zi('全部', 'Semua')], ['device', 'device'], ['cartridge', 'cartridge'], ['liquid', 'liquid'], ['other', zi('其他', 'Lainnya')]];
+  var h = '<input class="in" placeholder="' + zi('搜产品名或编码', 'Cari nama atau kode') + '" value="' + esc(F.q) + '" oninput="S.ot.f.q=this.value;otSkuList()" id="otQ">'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 8px">' + cats.map(function (c) { var on = (F.cat || '') === c[0]; return '<span onclick="S.ot.f.cat=\'' + c[0] + '\';render()" style="padding:5px 10px;border-radius:14px;font-size:13px;cursor:pointer;' + (on ? 'background:#141414;color:#FDCD17;font-weight:700' : 'background:#f1f1ef') + '">' + c[1] + '</span>'; }).join('') + '</div>';
+  return h + '<div id="otSkuBox">' + otSkuRows(q) + '</div>';
+}
+function otSkuRows(q) {
+  var F = S.ot.f, L0 = S.ot.sku || [];
+  if (!q && !F.cat) return '<div style="font-size:12px;color:var(--g)">' + zi('输入名字或编码搜索，或点上面的分类', 'Ketik nama / kode, atau pilih kategori') + '</div>';
+  var hits = L0.filter(function (x) { return (!F.cat || x[4] === F.cat) && (!q || String(x[1]).toLowerCase().indexOf(q) >= 0 || String(x[0]).toLowerCase().indexOf(q) >= 0 || String(x[2]).toLowerCase().indexOf(q) >= 0); });
+  if (!q) hits.sort(function (a, b) { return b[6] - a[6]; });
+  var sh = hits.slice(0, 40);
+  return sh.map(function (x) {
+    return '<div onclick="otPickSku(\'' + esc(String(x[0]).replace(/'/g, '')) + '\')" style="cursor:pointer;padding:9px 0;border-top:1px solid var(--line)"><div style="font-size:14px">' + esc(x[1]) + (x[5] ? ' <span style="font-size:11px;background:#eee;border-radius:4px;padding:1px 5px">Stop PO</span>' : '') + '</div>'
+      + '<div style="font-size:12px;color:var(--g)">' + esc(x[2]) + ' · ' + esc(x[3]) + ' · ' + esc(x[0]) + ' · ' + zi('POS 库存 ', 'Stok POS ') + x[6] + '</div></div>';
+  }).join('') + (hits.length > 40 ? '<div style="font-size:12px;color:var(--g);padding-top:6px">' + zi('还有 ' + (hits.length - 40) + ' 个，请再输入几个字', (hits.length - 40) + ' lagi, ketik lebih spesifik') + '</div>' : '') + (!hits.length ? '<div style="font-size:13px;color:var(--g)">' + zi('没找到。SKU Master 里没有的产品不用登记。', 'Tidak ketemu. Produk yang tidak ada di SKU Master tidak perlu didaftarkan.') + '</div>' : '');
+}
+function otSkuList() { var b = document.getElementById('otSkuBox'); if (b) b.innerHTML = otSkuRows(String(S.ot.f.q || '').trim().toLowerCase()); }
+function otQty(i, v) { var F = S.ot.f, n = Math.round(Number(v)); F.items[i].qty = n > 0 ? n : 1; render(); }
+function otPhoto(inp, where, i) {
+  var f = inp.files && inp.files[0], F = S.ot.f; if (!f || !F) return;
+  var arr = where === 'item' ? F.items[i].photos = F.items[i].photos || [] : where === 'w' ? F.wp = F.wp || [] : where === 'o' ? F.op = F.op || [] : F.photos;
+  if (arr.length >= 9) return toast(zi('最多 9 张', 'Maksimal 9 foto'));
+  busy(zi('上传中…', 'Mengunggah…'));
+  compress(f, 'L:Open Tester · ' + otT(OT_TYPE[F.type]) + ' · ' + otSname()).then(function (d) {
+    return xApi('ot.', 'photo', [otSid(), d]).then(function (r) { arr.push({ id: r.id, url: d }); busy(); render(); });
+  }).catch(function () { busy(); toast(t('err')); });
+}
+function otImgs(arr, where, i) {
+  return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">' + (arr || []).map(function (p, k) { return '<div style="position:relative"><img src="' + esc(p.url) + '" style="width:64px;height:64px;object-fit:cover;border-radius:8px;display:block"><button onclick="otRmPhoto(\'' + where + '\',' + (i || 0) + ',' + k + ')" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:11px;border:0;background:#141414;color:#fff;font-size:13px">×</button></div>'; }).join('')
+    + ((arr || []).length < 9 ? '<label style="width:64px;height:64px;border:1px dashed #141414;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer">＋<input type="file" accept="image/*" capture="environment" style="display:none" onchange="otPhoto(this,\'' + where + '\',' + (i || 0) + ')"></label>' : '') + '</div>';
+}
+function otRmPhoto(where, i, k) { var F = S.ot.f, arr = where === 'item' ? F.items[i].photos : where === 'w' ? F.wp : where === 'o' ? F.op : F.photos; arr.splice(k, 1); render(); }
+function otSrcCards(F) {
+  var card = function (k, ti, tx, ex, after) {
+    var on = F.source === k;
+    return '<div onclick="otSetSrc(\'' + k + '\')" style="cursor:pointer;margin-top:10px;padding:12px 14px;border-radius:12px;background:#fff;border:' + (on ? '2px solid #141414' : '1px solid var(--line)') + '"><div style="font-size:15px;font-weight:800">' + (on ? '● ' : '○ ') + ti + '</div>'
+      + '<div style="font-size:13px;line-height:1.55;margin-top:4px">' + tx + '</div><div style="font-size:12px;color:var(--g);margin-top:4px">' + ex + '</div><div style="font-size:12px;font-weight:700;margin-top:4px">' + after + '</div></div>';
+  };
+  return '<b style="font-size:16px">' + zi('这个 tester 是从哪里拿的？', 'Tester ini diambil dari mana?') + '</b>'
+    + card('stock', zi('从门店库存拿的', 'Dari stok toko'), zi('拆的是店里正常卖的货（POS 里有）。', 'Barang diambil dari stok jualan toko ini (ada di POS).'), zi('例：从货架拿 1 瓶 liquid 拆开当 tester。', 'Contoh: buka 1 liquid dari rak untuk tester.'), zi('批准后：在 POS 做报损，再上传照片。', 'Setelah disetujui: input wastage di POS, lalu upload foto.'))
+    + card('other', zi('不是门店库存', 'Bukan dari stok toko'), zi('品牌 sales 直接送的，或者仓库专门送来当 tester 的（没进 POS 库存）。', 'Diberikan langsung oleh sales brand, atau dikirim gudang khusus untuk tester (tidak masuk stok POS).'), '', zi('批准后：只上传 tester 照片，不用报损。', 'Setelah disetujui: cukup upload foto tester, tanpa wastage.'))
+    + (F.source === 'other' ? '<div style="margin-top:10px;display:flex;gap:8px">' + [['brand', zi('品牌赠送', 'Dari brand')], ['wh', zi('仓库分配', 'Dari gudang')]].map(function (x) { var on = F.srcType === x[0]; return '<button onclick="S.ot.f.srcType=\'' + x[0] + '\';render()" style="flex:1;padding:10px;border-radius:10px;font-size:14px;background:#fff;border:' + (on ? '2px solid #141414;font-weight:700' : '1px solid var(--line)') + '">' + (on ? '● ' : '○ ') + x[1] + '</button>'; }).join('') + '</div>'
+      + '<input class="in" style="margin-top:8px" placeholder="' + zi('备注（选填），例如：FOOM 的 sales 送的', 'Catatan (opsional), contoh: dari sales FOOM') + '" value="' + esc(F.srcNote) + '" oninput="S.ot.f.srcNote=this.value">' : '')
+    + '<div style="font-size:12px;color:var(--g);margin-top:8px">' + zi('不确定就先问区域主管。', 'Kalau ragu, tanya Area Supervisor dulu.') + '</div>';
+}
+function otSetSrc(k) { var F = S.ot.f; F.source = k; F.items.forEach(function (x) { x.source = k; }); render(); }
+function otIntro() {
+  return '<div id="otIntro" style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:80;display:flex;align-items:flex-end;justify-content:center"><div style="background:#fff;width:100%;max-width:480px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom))">'
+    + '<div style="font-size:18px;font-weight:800">' + zi('申请 Open Tester 之前先看一下', 'Sebelum mengajukan Open Tester') + '</div>'
+    + '<div style="display:flex;gap:10px;margin-top:14px"><div style="flex:1;background:#f7f7f5;border-radius:12px;padding:12px"><div style="font-size:28px">🏬</div><b>' + zi('从门店库存拿的', 'Dari stok toko') + '</b><div style="font-size:13px;line-height:1.5;margin-top:4px">' + zi('货架上的货拆开当 tester → 批准后要在 POS 做报损，上传报损截图 + 开封照片。', 'Barang dari rak dibuka untuk tester → setelah disetujui, input wastage di POS, upload screenshot + foto.') + '</div></div>'
+    + '<div style="flex:1;background:#f7f7f5;border-radius:12px;padding:12px"><div style="font-size:28px">🎁</div><b>' + zi('不是门店库存', 'Bukan dari stok toko') + '</b><div style="font-size:13px;line-height:1.5;margin-top:4px">' + zi('品牌 sales 送的或仓库专门送来的 → 批准后只拍 tester 照片，不用报损。', 'Dari sales brand atau dikirim gudang → setelah disetujui cukup foto tester, tanpa wastage.') + '</div></div></div>'
+    + '<div style="font-size:13px;line-height:1.55;margin-top:12px">' + zi('申请多少就开封多少、记录多少。没货或不需要了，开封前自己撤销申请。', 'Jumlah yang diajukan = jumlah yang dibuka = jumlah yang dicatat. Kalau tidak jadi, batalkan sebelum dibuka.') + '</div>'
+    + '<button class="btn" style="margin-top:14px" onclick="try{localStorage.setItem(\'tk_ot_intro\',\'1\')}catch(e){};S.ot.f.intro=0;render()">' + zi('我明白了', 'Saya mengerti') + '</button></div></div>';
+}
+XV.otForm = function () {
+  var F = S.ot && S.ot.f, D = S.ot && S.ot.d; if (!F || !D) { go('home'); return ''; }
+  var ti = F.type === 'apply' ? zi('申请新 Tester', 'Ajukan tester baru') : F.type === 'init' ? zi('初始登记', 'Data awal') : zi('提交用完 / 报废', 'Lapor habis / rusak');
+  var h = otHead(ti + (F.id ? zi('（修改后重新提交）', ' (kirim ulang)') : ''), "S.ot.f=null;go('ot')");
+  if (F.type === 'apply') {
+    h += '<div class="card">' + otSrcCards(F) + '</div>';
+    if (F.source) {
+      h += '<div class="card"><b>' + zi('选产品', 'Pilih produk') + '</b>' + otSkuSearch() + '</div>';
+      h += otSelected(F);
+    }
+  } else if (F.type === 'init') {
+    h += '<div class="card" style="font-size:13px;line-height:1.55">' + zi('把店里现在已经开着的 tester 全部登记进来。每个产品选来源、填数量；最后拍现场照片（可以几个摆一起拍，每个看得清就行）。不用补 POS 报损截图。', 'Daftarkan semua tester yang sudah terbuka di toko. Pilih sumber & jumlah per produk; lalu foto kondisi (boleh beberapa dalam satu foto, asal jelas). Tidak perlu screenshot wastage.') + '</div>';
+    h += '<div class="card"><b>' + zi('选产品', 'Pilih produk') + '</b><div style="display:flex;gap:8px;margin:8px 0">' + [['stock', zi('加进来的算：门店库存开封', 'Masuk sebagai: dari stok toko')], ['other', zi('加进来的算：非门店库存', 'Masuk sebagai: bukan stok toko')]].map(function (x) { var on = (F.initSrc || 'stock') === x[0]; return '<button onclick="S.ot.f.initSrc=\'' + x[0] + '\';render()" style="flex:1;padding:8px;border-radius:10px;font-size:12px;background:#fff;border:' + (on ? '2px solid #141414;font-weight:700' : '1px solid var(--line)') + '">' + x[1] + '</button>'; }).join('') + '</div>'
+      + '<div style="font-size:12px;color:var(--g);margin-bottom:8px">' + zi('分不清来源的，选「门店库存开封」。', 'Kalau tidak tahu sumbernya, pilih "dari stok toko".') + '</div>' + otSkuSearch() + '</div>';
+    h += otSelected(F);
+    h += '<div class="card"><b>' + zi('现场照片（1–9 张）', 'Foto kondisi (1–9)') + '</b>' + otImgs(F.photos, 'p') + '<label class="f" style="margin-top:10px">' + zi('备注（选填）', 'Catatan (opsional)') + '</label><textarea class="in" rows="2" oninput="S.ot.f.note=this.value">' + esc(F.note) + '</textarea></div>';
+  } else {
+    h += otEndForm(F, D);
+  }
+  var ready = F.items.length && (F.type !== 'apply' || F.source);
+  if (ready) h += '<div class="card"><div style="font-size:13px;margin-bottom:8px">' + zi('提交到：', 'Dikirim untuk toko: ') + '<b>' + esc(otSname()) + '</b></div><button class="btn" onclick="otSend()">' + zi('提交审批', 'Kirim untuk disetujui') + '</button><div style="font-size:12px;color:var(--g);margin-top:6px">' + zi('区域主管或运营经理任一人审批', 'Disetujui Area Supervisor atau Ops Manager') + '</div></div>';
+  return h + '<div style="height:40px"></div>' + (F.intro ? otIntro() : '');
+};
+function otSelected(F) {
+  if (!F.items.length) return '';
+  var D = S.ot.d, h = '<div class="card"><b>' + zi('已选 ' + F.items.length + ' 个产品', F.items.length + ' produk dipilih') + '</b>';
+  F.items.forEach(function (x, i) {
+    var pos = x.pos != null ? x.pos : (S.ot.skuMap && S.ot.skuMap[x.code] ? S.ot.skuMap[x.code][6] : null);
+    var warn = '';
+    if (F.type === 'apply' && F.source === 'stock' && pos != null && x.qty > pos) warn = '<div style="font-size:12px;color:#b26a00">' + zi('系统里的 POS 库存是 ' + pos + ' 个（每天同步一次，今天刚到的货可能还没算进来）。可以照常提交，能在 POS 报损就行；如果是品牌送的，请选「不是门店库存」。', 'Stok POS di sistem ' + pos + ' (diperbarui sekali sehari, barang yang baru masuk hari ini mungkin belum terhitung). Tetap bisa kirim, asal bisa input wastage di POS. Kalau dari brand, pilih "Bukan dari stok toko".') + '</div>';
+    if (F.type === 'apply' && F.source === 'other' && pos) warn = '<div style="font-size:12px;color:var(--g)">' + zi('POS 里有这个货（' + pos + ' 个），确认不是从库存拆的吗？', 'Produk ini ada di stok POS (' + pos + '). Yakin bukan dari stok toko?') + '</div>';
+    var dup = F.type === 'apply' ? D.docs.filter(function (d) { return d.type === 'apply' && d.id !== F.id && (d.st === 'pending' || d.st === 'open') && d.items.some(function (y) { return y.code === x.code; }); })[0] : null;
+    if (dup) { var q = dup.items.filter(function (y) { return y.code === x.code; })[0].qty; warn += '<div style="font-size:12px;color:#b26a00">' + zi(esc(dup.lastBy || dup.by) + ' 已于 ' + String(dup.submittedAt).slice(5, 10) + ' 申请 ' + q + ' 个', esc(dup.lastBy || dup.by) + ' sudah mengajukan ' + q + ' pada ' + String(dup.submittedAt).slice(5, 10)) + '</div>'; }
+    var inU = (D.items.filter(function (y) { return y.code === x.code; })[0] || {}).qty;
+    h += '<div style="padding:10px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><div style="min-width:0"><div style="font-size:14px;font-weight:600">' + esc(x.name) + '</div><div style="font-size:12px;color:var(--g)">' + esc(x.brand) + ' · ' + esc(x.l2) + ' · ' + esc(x.code) + (pos != null ? ' · ' + zi('POS 库存 ', 'Stok POS ') + pos : '') + (inU ? ' · ' + zi('在用 ', 'dipakai ') + inU : '') + '</div>'
+      + (F.type === 'init' ? '<div style="font-size:12px;margin-top:2px">' + otSrc(x.source) + ' · <a href="#" onclick="S.ot.f.items[' + i + '].source=S.ot.f.items[' + i + '].source===\'other\'?\'stock\':\'other\';render();return false">' + zi('改', 'ubah') + '</a></div>' : '') + warn + '</div>'
+      + '<div style="display:flex;align-items:center;gap:6px;flex:none"><input type="number" min="1" inputmode="numeric" value="' + x.qty + '" onchange="otQty(' + i + ',this.value)" style="width:56px;padding:6px;border:1px solid var(--line);border-radius:8px;font-size:15px;text-align:center"><span onclick="S.ot.f.items.splice(' + i + ',1);render()" style="font-size:20px;color:var(--g);cursor:pointer">×</span></div></div></div>';
+  });
+  return h + '</div>';
+}
+function otEndForm(F, D) {
+  var h = '<div class="card" style="font-size:13px;line-height:1.55">' + zi('从本店使用中的 tester 里选。每个产品填几个、选原因、拍照。同事已经报了还没批的数量会先扣掉。', 'Pilih dari tester yang sedang dipakai. Isi jumlah, alasan, dan foto per produk. Yang sudah dilaporkan rekan (belum disetujui) sudah dikurangi.') + '</div>';
+  var avail = D.items.filter(function (x) { return x.free > 0 || (F.orig || {})[x.code] || F.items.some(function (y) { return y.code === x.code; }); });
+  if (!avail.length) return h + '<div class="card">' + zi('没有可以报的 tester', 'Tidak ada tester yang bisa dilaporkan') + '</div>';
+  avail.forEach(function (x) {
+    var i = -1; F.items.forEach(function (y, k) { if (y.code === x.code) i = k; });
+    var on = i >= 0, it = on ? F.items[i] : null, max = x.free + ((F.orig || {})[x.code] || 0);
+    h += '<div class="card" style="' + (on ? 'border:2px solid #141414' : '') + '"><div onclick="otEndTog(\'' + esc(String(x.code).replace(/\'/g, '')) + '\')" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px"><div style="min-width:0"><div style="font-size:14px;font-weight:700">' + (on ? '☑ ' : '☐ ') + esc(x.name) + '</div><div style="font-size:12px;color:var(--g)">' + (x.cat === 'other' ? zi('其他', 'Lainnya') : x.cat) + ' · ' + esc(x.code) + ' · ' + zi('在用 ' + x.qty + (x.held ? '，已报 ' + x.held : '') + '，最多可报 ' + max, 'dipakai ' + x.qty + (x.held ? ', dilaporkan ' + x.held : '') + ', maks. ' + max) + '</div></div></div>';
+    if (on) {
+      h += '<div style="display:flex;align-items:center;gap:8px;margin-top:10px"><span style="font-size:13px">' + zi('数量', 'Jumlah') + '</span><input type="number" min="1" max="' + max + '" inputmode="numeric" value="' + it.qty + '" onchange="otQty(' + i + ',this.value)" style="width:64px;padding:6px;border:1px solid var(--line);border-radius:8px;font-size:15px;text-align:center"></div>'
+        + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' + OT_ENDRS[x.cat].map(function (r) { var o2 = it.reason === r; return '<span onclick="S.ot.f.items[' + i + '].reason=\'' + r + '\';render()" style="padding:6px 10px;border-radius:14px;font-size:13px;cursor:pointer;' + (o2 ? 'background:#141414;color:#FDCD17;font-weight:700' : 'background:#f1f1ef') + '">' + otT(OT_RS[r]) + '</span>'; }).join('') + '</div>'
+        + '<input class="in" style="margin-top:8px" placeholder="' + zi('说明' + (it.reason === 'other' ? '（必填）' : '（选填）'), 'Keterangan' + (it.reason === 'other' ? ' (wajib)' : ' (opsional)')) + '" value="' + esc(it.note) + '" oninput="S.ot.f.items[' + i + '].note=this.value">'
+        + '<div style="font-size:12px;color:var(--g)">' + zi('照片（1–9 张）', 'Foto (1–9)') + '</div>' + otImgs(it.photos, 'item', i)
+        + (x.cat === 'device' ? '<div style="margin-top:10px;padding:10px;border-radius:10px;background:#fff8e1;border:1px solid #f5d77a;font-size:13px;line-height:1.5"><b>' + zi('device 不能丢！', 'Device jangan dibuang!') + '</b> ' + zi('收好，交给区域主管或运营经理巡店时带回，每周开会带回 Office 交仓库做售后。提交后会通知这家店的区域主管和运营经理。', 'Simpan, serahkan ke Area Supervisor / Ops Manager saat kunjungan toko; dibawa ke Office saat rapat mingguan untuk diserahkan ke gudang (after-sales). Area Supervisor & Ops Manager toko ini akan diberi tahu.') + '</div>' : '');
+    }
+    h += '</div>';
+  });
+  return h;
+}
+function otEndTog(code) {
+  var F = S.ot.f, i = -1; F.items.forEach(function (y, k) { if (y.code === code) i = k; });
+  if (i >= 0) F.items.splice(i, 1); else { var x = S.ot.d.items.filter(function (y) { return y.code === code; })[0]; if (!x || (x.free + ((F.orig || {})[x.code] || 0)) < 1) return; F.items.push({ code: x.code, name: x.name, cat: x.cat, qty: 1, reason: '', note: '', photos: [] }); }
+  render();
+}
+function otSend() {
+  var F = S.ot.f, sid = otSid(), p = { id: F.id || 0, items: F.items.map(function (x) { return { code: x.code, qty: x.qty, source: x.source, reason: x.reason, note: x.note, photos: (x.photos || []).map(function (q) { return q.id; }) }; }) };
+  if (F.type === 'apply') { if (!F.source) return toast(zi('先选来源', 'Pilih sumber dulu')); if (F.source === 'other' && !F.srcType) return toast(zi('选「品牌赠送」还是「仓库分配」', 'Pilih "Dari brand" atau "Dari gudang"')); p.source = F.source; p.srcType = F.srcType; p.srcNote = F.srcNote; }
+  if (F.type === 'init') { if (!F.photos.length) return toast(zi('至少拍 1 张现场照片', 'Minimal 1 foto kondisi')); p.photos = F.photos.map(function (q) { return q.id; }); p.note = F.note; }
+  if (F.type === 'end') { for (var k = 0; k < F.items.length; k++) { var x = F.items[k]; if (!x.reason) return toast(zi('每个都要选原因', 'Pilih alasan')); if (x.reason === 'other' && !String(x.note || '').trim()) return toast(zi('选了「其他」要写说明', 'Tulis keterangan')); if (!(x.photos || []).length) return toast(zi('每个都要拍照', 'Setiap produk perlu foto')); } }
+  if (!confirm(zi('提交到「' + otSname() + '」？', 'Kirim untuk toko "' + otSname() + '"?'))) return;
+  busy(zi('提交中…', 'Mengirim…'));
+  xApi('ot.', F.type, [sid, p]).then(function () { busy(); toast(zi('已提交，等审批', 'Terkirim, menunggu persetujuan')); S.ot.f = null; otPeek(true); go('ot'); otLoad(); }).catch(function (e) { busy(); otErr(e); });
+}
+
+// ---------- 一张单据：详情 / 开封上传 / 修改重交 / 撤销 ----------
+function otDoc(id) { S.ot.doc = { id: id, d: null }; go('otDoc'); xApi('ot.', 'get', [id]).then(function (r) { if (!S.ot.doc || S.ot.doc.id !== id) return; S.ot.doc.d = r; render(); }).catch(function (e) { S.ot.doc.err = e.message; render(); }); }
+XV.otDoc = function () {
+  var K = S.ot && S.ot.doc, h = otHead(zi('单据详情', 'Detail'), "S.ot.doc=null;go('ot');otLoad()");
+  if (!K) { go('ot'); return h; }
+  if (K.err) return h + '<div class="card">' + t('err') + '</div>';
+  if (!K.d) return h + '<div class="card">' + t('loading') + '</div>';
+  var d = K.d.doc, lg = K.d.log || [];
+  h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">' + otT(OT_TYPE[d.type]) + (d.type === 'adj' ? (d.dir === 'add' ? ' +' : ' −') : '') + ' #' + d.id + '</b>' + otPill(d.st) + '</div>'
+    + '<div style="font-size:13px;color:var(--g);margin-top:4px">' + zi('提交人 ', 'Pengirim ') + esc(d.by) + (d.lastBy && d.lastBy !== d.by ? zi(' · 最近修改 ', ' · diubah ') + esc(d.lastBy) : '') + ' · ' + esc(d.submittedAt) + '</div>'
+    + (d.type === 'apply' ? '<div style="font-size:13px;margin-top:4px">' + zi('来源：', 'Sumber: ') + otSrc(d.source, d) + (d.srcNote ? ' · ' + esc(d.srcNote) : '') + '</div>' : '')
+    + (d.type === 'adj' ? '<div style="font-size:13px;margin-top:4px">' + otT(OT_RS[d.adjReason]) + ' · ' + esc(d.note) + '</div>' : '')
+    + (d.st === 'back' ? '<div style="margin-top:8px;padding:10px;border-radius:10px;background:#fde2e1;font-size:14px"><b>' + zi('退回原因：', 'Alasan dikembalikan: ') + '</b>' + esc(d.backNote) + '<div style="font-size:12px;color:var(--g)">' + esc(d.backBy) + ' · ' + esc(d.backAt) + '</div></div>' : '')
+    + (d.okBy ? '<div style="font-size:13px;margin-top:6px">' + zi('审批：', 'Disetujui: ') + esc(d.okBy) + ' · ' + esc(d.okAt) + '</div>' : '') + '</div>';
+  h += '<div class="card"><b>' + zi('产品', 'Produk') + '</b>' + d.items.map(function (x) {
+    return '<div style="padding:8px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between"><div style="font-size:14px">' + esc(x.name) + '</div><b>×' + x.qty + '</b></div><div style="font-size:12px;color:var(--g)">' + esc(x.brand) + ' · ' + esc(x.code) + (d.type === 'init' ? ' · ' + otSrc(x.source) : '') + (x.reason ? ' · ' + otT(OT_RS[x.reason]) : '') + (x.note ? ' · ' + esc(x.note) : '') + '</div>'
+      + ((x.photos || []).length ? caImgs(x.photos, 56) : '') + '</div>';
+  }).join('') + '</div>';
+  if ((d.photos || []).length) h += '<div class="card"><b>' + zi('照片', 'Foto') + '</b>' + caImgs(d.photos, 72) + '</div>';
+  if (d.opened) h += '<div class="card"><b>' + zi('已开封', 'Sudah dibuka') + '</b><div style="font-size:13px;color:var(--g)">' + esc(d.openedBy) + ' · ' + esc(d.openedAt) + '</div>' + ((d.wastagePhotos || []).length ? '<div style="font-size:12px;margin-top:8px">' + zi('POS 报损截图', 'Screenshot wastage POS') + '</div>' + caImgs(d.wastagePhotos, 72) : '') + '<div style="font-size:12px;margin-top:8px">' + zi('开封照片', 'Foto tester') + '</div>' + caImgs(d.openPhotos, 72) + '</div>';
+  // 开封上传
+  if (d.st === 'open') {
+    var F = S.ot.f && S.ot.f.openId === d.id ? S.ot.f : (S.ot.f = { type: 'open', openId: d.id, wp: [], op: [], items: [] });
+    h += '<div class="card" style="border:2px solid #141414"><b style="font-size:16px">' + zi('开封并上传照片', 'Buka & upload foto') + '</b><div style="font-size:13px;line-height:1.55;margin-top:4px">'
+      + (d.source === 'stock' ? zi('请先在 POS 做 Open Tester 报损（数量和上面一样），再上传报损截图和开封照片。', 'Input wastage Open Tester di POS dulu (jumlah sama seperti di atas), lalu upload screenshot dan foto tester.') : zi('这批不用在 POS 做报损，直接拍 tester 照片上传。', 'Tidak perlu wastage di POS, langsung foto tester dan upload.'))
+      + zi('每个 tester 都要拍到（可以几个摆一起拍）。批了多少就开封多少；不开了就撤销。', ' Setiap tester harus terlihat (boleh beberapa dalam satu foto). Jumlah dibuka = jumlah disetujui; kalau tidak jadi, batalkan.') + '</div>'
+      + (d.source === 'stock' ? '<div style="font-size:13px;font-weight:700;margin-top:10px">' + zi('POS 报损截图（1–9 张）', 'Screenshot wastage POS (1–9)') + '</div>' + otImgs(F.wp, 'w') : '')
+      + '<div style="font-size:13px;font-weight:700;margin-top:10px">' + (d.source === 'stock' ? zi('开封照片（1–9 张）', 'Foto tester (1–9)') : zi('tester 照片（1–9 张）', 'Foto tester (1–9)')) + '</div>' + otImgs(F.op, 'o')
+      + '<button class="btn" style="margin-top:12px" onclick="otOpen(' + d.id + ')">' + zi('提交，变成使用中', 'Kirim, jadi dipakai') + '</button></div>';
+  }
+  if (d.st === 'back' && d.type !== 'adj') h += '<div class="card"><button class="btn" onclick="otEdit()">' + zi('修改后重新提交', 'Ubah & kirim ulang') + '</button></div>';
+  if ((d.st === 'pending' || d.st === 'back' || (d.st === 'open' && d.type === 'apply')) && d.type !== 'adj') h += '<div class="card"><button class="btn btn2" onclick="otWd(' + d.id + ')">' + zi('撤销这张单', 'Batalkan') + '</button><div style="font-size:12px;color:var(--g);margin-top:6px">' + zi('撤销后这张单结束，记录还在。', 'Setelah dibatalkan, catatan tetap tersimpan.') + '</div></div>';
+  h += '<div class="card"><div style="font-size:12px;font-weight:700;color:var(--g)">' + zi('操作记录', 'Riwayat') + '</div>' + lg.map(function (x) { return '<div style="font-size:13px;padding:6px 0;border-top:1px solid var(--line)">' + esc(String(x.at).slice(5)) + ' · <b>' + esc(x.by) + '</b> · ' + otT(OT_ACT[x.act]) + (x.note ? '<div style="color:var(--g)">' + esc(x.note) + '</div>' : '') + '</div>'; }).join('') + '</div>';
+  return h + '<div style="height:40px"></div>';
+};
+function otEdit() { var d = S.ot.doc.d.doc; if (d.type === 'end') { otLoadThen(function () { otForm('end', d); }); return; } otForm(d.type, d); }
+function otLoadThen(cb) { xApi('ot.', 'home', [otSid()]).then(function (r) { S.ot.d = r; cb(); }).catch(function () { toast(t('err')); }); }
+function otOpen(id) {
+  var F = S.ot.f, d = S.ot.doc.d.doc;
+  if (d.source === 'stock' && !(F.wp || []).length) return toast(zi('要上传 POS 报损截图', 'Upload screenshot wastage POS'));
+  if (!(F.op || []).length) return toast(zi('要上传 tester 照片', 'Upload foto tester'));
+  busy(zi('提交中…', 'Mengirim…'));
+  xApi('ot.', 'open', [id, { wastagePhotos: (F.wp || []).map(function (q) { return q.id; }), openPhotos: F.op.map(function (q) { return q.id; }) }]).then(function () { busy(); toast(zi('已开封，变成使用中', 'Tester masuk "Dipakai"')); S.ot.f = null; otPeek(true); otDoc(id); }).catch(function (e) { busy(); otErr(e); if (/ALREADY_OPENED|WITHDRAWN/.test(e.message)) otDoc(id); });
+}
+function otWd(id) {
+  if (!confirm(zi('确定撤销？', 'Yakin dibatalkan?'))) return;
+  busy('…'); xApi('ot.', 'withdraw', [id]).then(function () { busy(); toast(zi('已撤销', 'Dibatalkan')); otPeek(true); otDoc(id); }).catch(function (e) { busy(); otErr(e); });
+}
+
 </script>
 <script>
 // ===== LK 共用拍照：页面内相机（待开发第 58 行，2026-11-27 / 28 Victory 定）=====
