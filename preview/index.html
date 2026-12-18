@@ -165,7 +165,7 @@ window.addEventListener('unhandledrejection', function (e) { var r = e && e.reas
 </script>
 <script>
 // 自动更新：GitHub 页面会被手机缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载
-var APP_VER = '20261218202159';
+var APP_VER = '20261218212700';
 function chkVer() { fetch('preview/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = v.trim(); if (v && v !== APP_VER && sessionStorage.getItem('tk_upd') !== v) { sessionStorage.setItem('tk_upd', v); location.replace(location.pathname + '?v=' + v); } }).catch(function () {}); }
 chkVer(); document.addEventListener('visibilitychange', function () { if (!document.hidden) chkVer(); });
 
@@ -886,7 +886,7 @@ function vTugas() {
   var h = '<div class="top" style="padding:8px 18px 10px"><div class="name">' + t('taskT') + '</div></div>' +
     '<div style="padding:12px 14px 8px"><div style="display:flex;background:#e6e4df;border-radius:12px;padding:3px">' + t('taskTabs').map(function (n, k) { return '<button onclick="S.tkTab=' + k + ';render()" style="flex:1;border:0;border-radius:10px;padding:9px 2px;font-size:13px;font-weight:' + (k === k0 ? '700;background:#fff;color:#000;box-shadow:0 1px 3px rgba(0,0,0,.12)' : '500;background:transparent;color:#6b6b6b') + '">' + n + '</button>'; }).join('') + '</div></div>';
   h += caSection(k0);   // #131 检核整改：最上面
-  if (!k0) h += otTodoCard();   // #164 Open Tester：已批准待开封、被退回、初始登记没做
+  // 任务页只放任务，不放提醒卡（Victory 12/18 21:24）；Open Tester 的提醒只放「今天」页
   h += gkRow;
   // 门店任务（#113）：运营发的任务，在确认收货下面；已完成的进「已完成」
   tkPeek(); var TP = S.tkp || {}, tl = k0 ? (TP.done || []) : (TP.todo || []);
