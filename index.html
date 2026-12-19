@@ -736,7 +736,8 @@ function vPoin() {
     + '<button onclick="S.pRules=1;render()" style="display:inline-flex;align-items:center;gap:2px;background:rgba(255,255,255,0.6);border:0;border-radius:99px;padding:3px 8px 3px 10px;font-size:12px;font-weight:700;color:#141414;white-space:nowrap;font-family:inherit">' + pnZ('怎么拿积分', 'Cara dapat poin') + '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>'
     + '<div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:50px;font-weight:800;line-height:1">' + pnNum(T.total) + '</span><span style="font-size:15px;font-weight:700">' + pnZ('分', 'poin') + '</span></div></div>'
     + '<div style="display:flex;flex-direction:column;gap:6px;width:112px;flex:none;font-size:13px;padding-bottom:4px"><span style="' + pill + '"><span>' + pnZ('加分', 'Tambahan') + '</span><b>' + pnSig(T.plus) + '</b></span><span style="' + pill + '"><span>' + pnZ('扣分', 'Potongan') + '</span><b>' + pnNum(T.minus) + '</b></span></div></div>';
-  if (!T.inTop10 && T.gap != null && T.tenth != null) {
+  // 1–7 号当月排行榜还没公布：不显示「还差 X 分」（不透露当月第 10 名的分数）
+  if (!T.inTop10 && T.gap != null && T.tenth != null && N.board && N.board.phase === 'cur') {
     var pc = T.tenth > 0 ? Math.max(0, Math.min(100, Math.round(Math.max(0, T.total) / T.tenth * 100))) : 0;
     h += '<div style="background:#fff;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:7px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px"><span>'
       + pnZ('还差 <b style="font-size:20px">' + pnNum(T.gap) + '</b> 分进前 10，加油！', '<b style="font-size:20px">' + pnNum(T.gap) + '</b> poin lagi masuk 10 besar, semangat!') + '</span><span style="color:#71767E;white-space:nowrap">' + pnNum(T.total) + ' / ' + pnNum(T.tenth) + '</span></div>'
