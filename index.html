@@ -156,7 +156,7 @@ window.addEventListener('unhandledrejection', function (e) { var r = e && e.reas
 </script>
 <script>
 // 自动更新：GitHub 页面会被手机缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载
-var APP_VER = '20261222120000';
+var APP_VER = '20261222120100';
 function chkVer() { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = v.trim(); if (v && v !== APP_VER && sessionStorage.getItem('tk_upd') !== v) { sessionStorage.setItem('tk_upd', v); location.replace(location.pathname + '?v=' + v); } }).catch(function () {}); }
 chkVer(); document.addEventListener('visibilitychange', function () { if (!document.hidden) chkVer(); });
 
@@ -2050,7 +2050,7 @@ XV.res2 = function () {
   return '<div class="res"><div class="big" style="color:var(--ok)">✓</div><div style="font-size:20px;font-weight:700">' + (R.title || '') + '</div>' + (R.sub ? '<div style="color:var(--g);margin-top:6px">' + R.sub + '</div>' : '') +
     (R.share ? '<button class="btn" style="margin-top:18px"' + (S.shBusy ? ' disabled' : '') + ' onclick="shareTxt(S.res2.share, S.shFiles)">' + (S.shBusy ? t('shPrep') : '📤 ' + t('shareWa') + ((S.shFiles || []).length ? (L === 'zh' ? '（' + S.shFiles.length + ' 张照片）' : ' (' + S.shFiles.length + ' foto)') : '')) + '</button><div style="font-size:12px;color:var(--g);margin-top:6px">' + t('shHint') + '</div>' +
       (!S.shBusy && S.shMiss ? '<div style="font-size:13px;color:var(--r);font-weight:600;margin-top:6px">⚠ ' + (L === 'zh' ? (S.shMiss > 0 ? '有 ' + S.shMiss + ' 张照片没准备好，只能先发其他照片和文字。照片已经存在系统里，主管在 LK Hub 能看到。' : '照片没准备好，只能先发文字。照片已经存在系统里，主管在 LK Hub 能看到。')
-        : (S.shMiss > 0 ? S.shMiss + ' foto gagal disiapkan, yang terkirim hanya foto lain + teks. Foto tetap tersimpan di sistem dan bisa dilihat atasan di LK Hub.' : 'Foto gagal disiapkan, hanya teks yang bisa dikirim. Foto tetap tersimpan di sistem dan bisa dilihat atasan di LK Hub.')) + '</div>' : '') : '') + btn.replace('class="btn"', R.share ? 'class="btn ghost"' : 'class="btn"') +
+        : (S.shMiss > 0 ? S.shMiss + ' foto gagal disiapkan, yang terkirim hanya foto lain + teks. Foto tetap tersimpan di sistem dan bisa dilihat atasan di LK Hub.' : 'Foto gagal disiapkan, hanya teks yang bisa dikirim. Foto tetap tersimpan di sistem dan bisa dilihat atasan di LK Hub.')) + '</div>' : '') : '') +
     '<button class="btn ghost" onclick="go(\'home\')">' + t('nav')[0] + '</button></div>';
 };
 
