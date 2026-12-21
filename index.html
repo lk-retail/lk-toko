@@ -1200,7 +1200,7 @@ function vSales() {
     '<div class="sl-kpis" style="grid-template-columns:1fr 1fr">' + slKpi(cur ? (zh ? '比上月同期' : 'vs periode sama bln lalu') : (zh ? '比上个月' : 'vs bulan lalu'), sgn(o.mom), grCol(o.mom)) +
     (hasG ? slKpi('GrabMart', jt(o.g) + '<span style="font-size:12px;color:#999;font-weight:600"> · ' + pc1(o.share) + '</span>') : slKpi(zh ? '日均' : 'Rata-rata/hari', jt(o.a / (o.days || 1)))) + '</div></div>';
   h += R.o.hasDays ? slChart(R) : '<div class="card muted">' + (zh ? '这个月没有每日明细（系统只保留最近约 2 个月的每日数据）' : 'Rincian harian bulan ini tidak tersedia (hanya ±2 bulan terakhir)') + '</div>';
-  return h + '<div class="card" style="cursor:pointer" onclick="go(\'mysales\')"><div style="display:flex;justify-content:space-between;align-items:center"><b>' + t('msT') + '</b><span style="color:var(--g)">›</span></div></div>';
+  return h;   // 「我的销售」入口先去掉（12/21 Victory 定，以后再加回）
 }
 // 我的销售：先放入口，等区分「谁卖的」的方式定了再接数据（提成也放在这里）
 function vMySales() {
