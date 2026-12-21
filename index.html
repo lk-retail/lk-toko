@@ -156,7 +156,7 @@ window.addEventListener('unhandledrejection', function (e) { var r = e && e.reas
 </script>
 <script>
 // 自动更新：GitHub 页面会被手机缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载
-var APP_VER = '20261222120100';
+var APP_VER = '20261222120200';
 function chkVer() { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = v.trim(); if (v && v !== APP_VER && sessionStorage.getItem('tk_upd') !== v) { sessionStorage.setItem('tk_upd', v); location.replace(location.pathname + '?v=' + v); } }).catch(function () {}); }
 chkVer(); document.addEventListener('visibilitychange', function () { if (!document.hidden) chkVer(); });
 
@@ -183,7 +183,7 @@ var TX = {
     noShift: 'Jam shift toko ini belum diisi. Hubungi Operations Manager.', noStore: 'Kamu belum terdaftar di toko mana pun. Hubungi HR.',
     in10: function () { return '<b>Masuk 10 besar</b>pertahankan!'; }, gap: function (g) { return '<b>' + fmtP(g).replace('+', '') + ' poin lagi</b>masuk 10 besar'; }, gapNone: '<b>Peringkat Poin</b>lihat ›', boardSoon: '<b>Peringkat Poin</b>mulai 8 Des',
     todayP: function (p) { return 'Hari ini: ' + fmtP(p) + ' poin'; }, more: ['Barang', 'Perbaikan & Laporan', 'LK School'], soon: 'Segera',
-    nav: ['Hari Ini', 'Tugas', 'Poin', 'Saya'], attSub: function (a) { return a.days ? 'Bulan ini: masuk ' + a.days + ' hari · tepat waktu ' + a.onTime + (a.late ? ' · terlambat ' + a.late : '') + (a.early ? ' · pulang awal ' + a.early : '') + (a.noCard ? ' · tanpa absen pulang ' + a.noCard : '') : 'Kalender kehadiran bulan ini'; }, taskT: 'Tugas', pcT: 'Kas kecil saya', pcNone: 'Belum ada kas kecil', pcBal: 'Saldo', pcAsOf: 'Data per', pcCols: ['Diajukan', 'Dipakai', 'Dikembalikan', 'Saldo'], nStores: function (n) { return n + ' toko'; }, stInfo: 'jam buka · shift · supervisor', taskTabs: ['Belum selesai', 'Selesai'], taskSoonT: 'Belum ada tugas', taskSoonS: 'Tugas dari tim operasional akan tampil di sini, misalnya pasang materi promo, unggah foto perbaikan, atau pelajari promo baru. Cukup selesaikan tepat waktu, tidak memengaruhi absen masuk/pulang.', taskLogT: 'Belum ada tugas selesai', taskLogS: 'Tugas yang sudah kamu selesaikan akan tersimpan di sini.', back: '‹ Kembali', shift: 'Shift', selfie: 'Ketuk untuk selfie · wajah kamu dan toko harus kelihatan', retake: 'Foto ulang', send: 'Kirim absen',
+    nav: ['Hari Ini', 'Tugas', 'Poin', 'Saya'], attSub: function (a) { return a.days ? 'Bulan ini: masuk ' + a.days + ' hari · tepat waktu ' + a.onTime + (a.late ? ' · terlambat ' + a.late : '') + (a.early ? ' · pulang awal ' + a.early : '') + (a.noCard ? ' · tanpa absen pulang ' + a.noCard : '') : 'Kalender kehadiran bulan ini'; }, taskT: 'Tugas', pcT: 'Kas kecil saya', pcNone: 'Belum ada kas kecil', pcBal: 'Saldo', pcAsOf: 'Data per', pcCols: ['Diajukan', 'Dipakai', 'Dikembalikan', 'Saldo'], nStores: function (n) { return n + ' toko'; }, stInfo: 'jam buka · shift · supervisor', taskTabs: ['Belum selesai', 'Selesai'], taskSoonT: 'Belum ada tugas', taskSoonS: 'Tugas dari tim operasional akan tampil di sini, misalnya pasang materi promo, unggah foto perbaikan, atau pelajari promo baru. Cukup selesaikan tepat waktu.', taskLogT: 'Belum ada tugas selesai', taskLogS: 'Tugas yang sudah kamu selesaikan akan tersimpan di sini.', back: '‹ Kembali', shift: 'Shift', selfie: 'Ketuk untuk selfie · wajah kamu dan toko harus kelihatan', retake: 'Foto ulang', send: 'Kirim absen',
     sending: 'Mengirim…', upl: 'Mengunggah foto…', needPhoto: 'Ambil foto dulu', got: 'Absen tercatat', ptsGot: 'poin', 
     
     shiftN: { F: 'Full', M: 'Pagi', E: 'Malam' },
@@ -238,7 +238,7 @@ var TX = {
     noShift: '这家店的班次时间还没填，请联系运营经理。', noStore: '你还没有分配门店，请联系 HR。',
     in10: function () { return '<b>已进前 10</b>继续保持'; }, gap: function (g) { return '<b>还差 ' + fmtP(g).replace('+', '') + ' 分</b>进前 10'; }, gapNone: '<b>积分排行榜</b>去看看', boardSoon: '<b>积分排行榜</b>12/8 开始',
     todayP: function (p) { return '今天：' + fmtP(p) + ' 分'; }, more: ['货品', '报修与反馈', 'LK School'], soon: '即将上线',
-    nav: ['今天', '任务', '积分', '我的'], attSub: function (a) { return a.days ? '本月上班 ' + a.days + ' 天 · 准时 ' + a.onTime + ' 天' + (a.late ? ' · 迟到 ' + a.late + ' 次' : '') + (a.early ? ' · 早退 ' + a.early + ' 次' : '') + (a.noCard ? ' · 没打下班卡 ' + a.noCard + ' 次' : '') : '查看本月考勤日历'; }, taskT: '任务', pcT: '我的备用金', pcNone: '暂无备用金', pcBal: '余额', pcAsOf: '数据更新于', pcCols: ['申请', '核销', '还款', '余额'], nStores: function (n) { return n + ' 家店'; }, stInfo: '营业时间 · 班次 · 区域主管', taskTabs: ['待完成', '已完成'], taskSoonT: '暂时没有任务', taskSoonS: '运营团队发的任务会显示在这里，例如陈列促销物料、上传整改照片、学习新促销。按时完成就行，不影响上下班打卡。', taskLogT: '还没有完成的任务', taskLogS: '你完成的任务会保存在这里。', back: '‹ 返回', shift: '班次', selfie: '点这里拍自拍 · 要拍到你的脸和门店', retake: '重拍', send: '提交打卡',
+    nav: ['今天', '任务', '积分', '我的'], attSub: function (a) { return a.days ? '本月上班 ' + a.days + ' 天 · 准时 ' + a.onTime + ' 天' + (a.late ? ' · 迟到 ' + a.late + ' 次' : '') + (a.early ? ' · 早退 ' + a.early + ' 次' : '') + (a.noCard ? ' · 没打下班卡 ' + a.noCard + ' 次' : '') : '查看本月考勤日历'; }, taskT: '任务', pcT: '我的备用金', pcNone: '暂无备用金', pcBal: '余额', pcAsOf: '数据更新于', pcCols: ['申请', '核销', '还款', '余额'], nStores: function (n) { return n + ' 家店'; }, stInfo: '营业时间 · 班次 · 区域主管', taskTabs: ['待完成', '已完成'], taskSoonT: '暂时没有任务', taskSoonS: '运营团队发的任务会显示在这里，例如陈列促销物料、上传整改照片、学习新促销。按时完成就行。', taskLogT: '还没有完成的任务', taskLogS: '你完成的任务会保存在这里。', back: '‹ 返回', shift: '班次', selfie: '点这里拍自拍 · 要拍到你的脸和门店', retake: '重拍', send: '提交打卡',
     sending: '提交中…', upl: '正在上传照片…', needPhoto: '请先拍照', got: '打卡成功', ptsGot: '分', 
     
     shiftN: { F: '全天', M: '早班', E: '晚班' },
@@ -1794,7 +1794,7 @@ var TX2 = {
     rpS4: 'Uang tunai', rpCashQ: 'Uang tunai yang belum disetor lewat EDC / QRIS toko sampai sekarang?', inclY: function (a) { return 'Termasuk sisa kemarin Rp ' + a; }, cashAll: 'Sudah semua disetor', cashLeft: 'Masih ada',
     amtL: 'Jumlah (Rp)', whyL: 'Alasan', cashWhy: ['EDC/QRIS gangguan', 'Uang diterima setelah tutup kasir', 'Lainnya'], cashWhyZh: ['EDC/QRIS 有故障', '关账后才收到的现金', '其他'], whenL: 'Kapan disetor?', besok: 'Besok pagi', pickD: 'Pilih tanggal',
     rpRev: 'Periksa lagi sebelum kirim', rpSend: 'Kirim laporan penutupan', rpEditUntil: 'Bisa diubah sampai jam 23:59 malam ini.', cannotL: 'Tidak bisa isi', cannotWhy: ['POS error', 'Lainnya'], cannotWhyZh: ['POS 故障', '其他'],
-    cannotT: 'Tidak bisa isi Laporan Penutupan Harian', cannotS: 'Hanya untuk orang terakhir di toko. Area Supervisor akan menerima tanda merah, isi besok.', cannotSend: 'Kirim & lanjut absen pulang', noteL: 'Tulis singkat',
+    cannotT: 'Tidak bisa isi Laporan Penutupan Harian', cannotS: 'Pakai kalau hari ini laporan tidak bisa diisi (misalnya POS error). Area Supervisor akan menerima tanda merah, isi besok.', cannotSend: 'Kirim', noteL: 'Tulis singkat',
     othersIn: function (n) { return 'Laporan penutupan belum dikirim. ' + n + ' masih tercatat di toko, pastikan dia mengisinya sebelum pulang.'; },
     lastMust: 'Kamu orang terakhir di toko. Kirim Laporan Penutupan Harian dulu sebelum absen pulang.', rpSent: 'Laporan penutupan terkirim', rpSaved: 'Perubahan tersimpan',
     tgtD: 'Target harian', mtdL: 'Penjualan MTD (laporan)', pctL: 'Pencapaian target', rpViewT: 'Laporan Penutupan Harian', sendBy: function (n, x) { return 'Dikirim ' + n + ' ' + x; },
@@ -1842,7 +1842,7 @@ var TX2 = {
     rpS4: '现金', rpCashQ: '到现在还没转进门店 EDC 或收款码的现金还有多少？', inclY: function (a) { return '包括昨天剩的 Rp ' + a; }, cashAll: '全部转了', cashLeft: '还有没转的',
     amtL: '金额（Rp）', whyL: '原因', cashWhy: ['EDC/QRIS gangguan', 'Uang diterima setelah tutup kasir', 'Lainnya'], cashWhyZh: ['EDC/QRIS 有故障', '关账后才收到的现金', '其他'], whenL: '什么时候转？', besok: '明天上午', pickD: '选日期',
     rpRev: '提交前再核对一遍', rpSend: '提交营业日报', rpEditUntil: '今晚 23:59 前还可以改。', cannotL: '填不了', cannotWhy: ['POS error', 'Lainnya'], cannotWhyZh: ['POS 故障', '其他'],
-    cannotT: '填不了营业日报', cannotS: '只给店里最后一个人用。区域主管会看到红色标记，第二天补交。', cannotSend: '提交并去下班打卡', noteL: '写一句',
+    cannotT: '填不了营业日报', cannotS: '今天营业日报填不了（比如 POS 故障）时用。区域主管会看到红色标记，第二天补交。', cannotSend: '提交', noteL: '写一句',
     othersIn: function (n) { return '营业日报还没交。' + n + ' 还显示在店里，请确认他走前会交。'; },
     lastMust: '你是店里最后一个人，先交营业日报再打下班卡。', rpSent: '营业日报已提交', rpSaved: '修改已保存',
     tgtD: '每日目标', mtdL: '本月累计（日报口径）', pctL: '目标完成', rpViewT: '营业日报', sendBy: function (n, x) { return n + ' ' + x + ' 提交'; },
@@ -2353,7 +2353,7 @@ XV.report = function () {
   var top = '<div style="display:flex;gap:4px;margin:0 0 12px">' + tabs.map(function (x, n) { return '<div style="flex:1;height:6px;border-radius:3px;background:' + (n <= i ? '#000' : '#e6e4df') + '"></div>'; }).join('') + '</div>' +
     (r.edit ? '<div class="info" style="margin:0 0 10px">' + t('rpEditUntil') + '</div>' : '');
   var nav = function (lbl, fn) { return '<div style="display:flex;gap:10px;margin-top:16px">' + (i > 0 ? '<button class="btn ghost" style="flex:1;margin:0" onclick="rpGo(' + (i - 1) + ')">' + t('prevB') + '</button>' : '') + '<button class="btn" style="flex:2;margin:0" onclick="' + fn + '">' + lbl + '</button></div>'; };
-  var can = F.mustReport && !r.edit ? '<div style="text-align:center;margin-top:16px"><a href="#" style="color:var(--r);font-weight:600" onclick="S.rpCan={};render();return false">' + t('cannotL') + ' ›</a></div>' : '';
+  var can = !r.edit ? '<div style="text-align:center;margin-top:16px"><a href="#" style="color:var(--r);font-weight:600" onclick="S.rpCan={};render();return false">' + t('cannotL') + ' ›</a></div>' : '';
   var b = '';
   if (i === 0) b = '<div class="guide">' + t('rpTop') + '</div><div class="q"><div class="qt">' + t('rpS1') + '</div><div class="qs">' + t('zero') + '</div>' +
     rpField('sales', 'cash', t('rpCash'), 1) + rpField('sales', 'qris', t('rpQris'), 1) + rpField('sales', 'grab', t('rpGrab'), 1) +
