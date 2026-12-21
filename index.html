@@ -20,7 +20,7 @@ button{font-family:inherit}
 .hb{position:sticky;top:0;z-index:30;background:#111;color:#fff;height:calc(50px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 16px 0;display:flex;align-items:center;justify-content:space-between;font-size:18px}
 .hb b{color:var(--y);margin-right:6px}
 .hb .lang{border:1px solid var(--y);color:var(--y);background:none;border-radius:8px;padding:4px 10px;font-size:14px;font-family:inherit}
-.pf{position:relative;background:#fff;color:#111;border-radius:14px;border:1px solid var(--line);border-left:4px solid var(--y);margin:12px 14px 10px;padding:10px 12px;z-index:6}
+.pf{position:relative;background:#fff;color:#111;border-radius:14px;border:1px solid var(--line);border-left:4px solid var(--y);margin:12px 14px 14px;padding:10px 12px;z-index:6}
 .pf .av{flex:0 0 44px;width:44px;height:44px;border-radius:50%;background:#111 center/cover no-repeat;color:var(--y);font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--y);cursor:pointer}
 .pf .gear{position:absolute;top:50%;transform:translateY(-50%);right:6px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#9aa0a6;cursor:pointer}
 
@@ -156,7 +156,7 @@ window.addEventListener('unhandledrejection', function (e) { var r = e && e.reas
 </script>
 <script>
 // 自动更新：GitHub 页面会被手机缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载
-var APP_VER = '20261222120400';
+var APP_VER = '20261222120500';
 function chkVer() { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = v.trim(); if (v && v !== APP_VER && sessionStorage.getItem('tk_upd') !== v) { sessionStorage.setItem('tk_upd', v); location.replace(location.pathname + '?v=' + v); } }).catch(function () {}); }
 chkVer(); document.addEventListener('visibilitychange', function () { if (!document.hidden) chkVer(); });
 
@@ -913,7 +913,7 @@ function sayaRows(H) {
   var nd = (H && H.inDays) || 0;
   var off = function (ic, title, sub) { return '<div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line)"><div style="width:44px;height:44px;border-radius:12px;background:#efeee9;color:#aaa;display:flex;align-items:center;justify-content:center"><span style="width:22px;height:22px;display:block">' + ic + '</span></div><div><div style="font-weight:700;color:#999">' + title + '</div><div style="font-size:13px;color:#aaa">' + sub + '</div></div></div>'; };
   return '<div class="card" style="padding:0;overflow:hidden;margin-top:14px">' +
-    entryRow(IC.cal, zi('我的记录', 'Riwayat saya') + ' <span style="font-size:11px;background:#FDCD17;border-radius:6px;padding:1px 6px;font-weight:700">' + zi('新', 'Baru') + '</span>', zi('本月已上班 ' + nd + ' 天 · 点击查看考勤和工作记录', 'Bulan ini sudah masuk ' + nd + ' hari · Ketuk untuk lihat absen & riwayat kerja'), 'rec') +
+    entryRow(IC.cal, zi('我的记录', 'Riwayat saya') + ' <span style="font-size:11px;background:#FDCD17;border-radius:6px;padding:1px 6px;font-weight:700">' + zi('新', 'Baru') + '</span>', zi('本月已上班 ' + nd + ' 天 · 点击查看记录', 'Bulan ini sudah masuk ' + nd + ' hari · Ketuk untuk lihat absen & riwayat kerja'), 'rec') +
     entryRow(IC.shop, t('myStores'), stSub, 'mystore') +
     (pcHas ? entryRow(IC.wallet, t('pcT'), pcSub, 'mypc') : off(IC.wallet, t('pcT'), pcSub)) +
     entryRow('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 014.6 1.3c0 1.7-2.1 2.2-2.1 3.7"/><path d="M12 17.5h.01"/></svg>', zi('帮助', 'Bantuan'), zi('怎么开定位、怎么加到手机桌面', 'Cara aktifkan lokasi & tambah ke layar utama'), 'fn:geoHelp()', true) + '</div>';
