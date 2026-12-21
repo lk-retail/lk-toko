@@ -156,7 +156,7 @@ window.addEventListener('unhandledrejection', function (e) { var r = e && e.reas
 </script>
 <script>
 // 自动更新：GitHub 页面会被手机缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载
-var APP_VER = '20261219174500';
+var APP_VER = '20261222120000';
 function chkVer() { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = v.trim(); if (v && v !== APP_VER && sessionStorage.getItem('tk_upd') !== v) { sessionStorage.setItem('tk_upd', v); location.replace(location.pathname + '?v=' + v); } }).catch(function () {}); }
 chkVer(); document.addEventListener('visibilitychange', function () { if (!document.hidden) chkVer(); });
 
@@ -326,8 +326,8 @@ function logout() { if (S.sess) api('logout', [S.sess.token], 0).catch(function 
 // ---------- 照片：长边 1280、JPEG 0.8（2026-11-22 从 1600 降到 1280，省空间），加水印（和 LK Hub 一样：时间、门店、人名、拍的是什么、GPS）----------
 // 时间用服务器给的门店当地时间校正，改手机时间没用
 function wmNow() { var d = new Date(Date.now() + (S.off || 0)); if (S.off == null) d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000); return d.toISOString().slice(0, 19).replace('T', ' ') + ' ' + ((S.home && S.home.store && S.home.store.tzName) || ''); }
-function wmStore() { var C = (typeof ckMulti === 'function' && S.view === 'absen' && ckMulti()) ? S.ckH : S.home; var st = C && C.store; return st ? st.id + ' ' + (st.name || '') : ''; }
-function wmLabel(to) { if (to && String(to).indexOf('L:') === 0) return String(to).slice(2); var zh = L === 'zh', m = { shot: zh ? 'POS 截图' : 'Screenshot POS', lock: zh ? '锁门照' : 'Foto kunci toko', selfie: zh ? '下班自拍' : 'Selfie pulang', reject: zh ? '拒收照片' : 'Foto penolakan barang', lapor: zh ? '报修与反馈' : 'Foto laporan' }; if (m[to]) return m[to]; return zh ? '上班自拍' : 'Selfie absen'; }
+function wmStore() { var id = aSid(); return id ? id + ' ' + aName() : ''; }   // #132：水印上的门店 = 这一项确认的门店
+function wmLabel(to) { if (to && String(to).indexOf('L:') === 0) return String(to).slice(2); var zh = L === 'zh', m = { shot: zh ? 'POS 截图' : 'Screenshot POS', lock: zh ? '离店锁门' : 'Kunci Toko', selfie: zh ? '下班自拍' : 'Selfie pulang', reject: zh ? '拒收照片' : 'Foto penolakan barang', lapor: zh ? '报修与反馈' : 'Foto laporan' }; if (m[to]) return m[to]; return zh ? '上班自拍' : 'Selfie absen'; }
 function getGeo(cb) {
   if (S.geo && Date.now() - S.geo.at < 120000) return cb(S.geo);
   if (!navigator.geolocation) return cb(null);
@@ -340,7 +340,7 @@ function getGeo(cb) {
     low = function () { try { navigator.geolocation.getCurrentPosition(ok, function (e) { fin(null, (e && e.code) || 2); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 }); } catch (e) { fin(null, 2); } };
   try { navigator.geolocation.getCurrentPosition(ok, function (e) { if (e && e.code === 1) return fin(null, 1); low(); }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }); } catch (e) { low(); }
 }
-// 2026-11-20：上班打卡、开店检查、下班打卡必须拿到手机定位才能提交（离门店多远只记录，不限制）
+// #132：上班检查、离店锁门必须拿到手机定位才能提交（离门店多远只记录，不限制）
 function geoOk() { return !!(S.geo && Date.now() - S.geo.at < 120000); }
 // 2026-11-29：这台手机还没成功定位过、系统也还没问过时，先用一句话说明「接下来手机会问，请点允许」，店员点「好」才让系统弹出询问（少点错「拒绝」）
 function geoAsk(cb) {
@@ -350,7 +350,7 @@ function geoAsk(cb) {
     var d = document.createElement('div'); d.id = 'geoPre'; d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:81;display:flex;align-items:flex-end;justify-content:center';
     d.innerHTML = '<div style="background:#fff;width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));color:#111">' +
       '<div style="font-size:18px;font-weight:800">📍 ' + (zh ? '需要用你的位置' : 'Butuh lokasi kamu') + '</div>' +
-      '<div style="font-size:15px;line-height:1.55;margin-top:8px;color:#333">' + (zh ? '打卡和检查要记录你在不在门店。点「好」之后，手机会问能不能用位置，请选 <b>Allow / Izinkan（允许）</b>。' : 'Absen dan cek perlu mencatat kamu ada di toko. Setelah tekan "Oke", HP akan bertanya izin lokasi. Pilih <b>Izinkan / Allow</b>.') + '</div>' +
+      '<div style="font-size:15px;line-height:1.55;margin-top:8px;color:#333">' + (zh ? '上班检查和离店锁门要记录你在不在门店。点「好」之后，手机会问能不能用位置，请选 <b>Allow / Izinkan（允许）</b>。' : 'Cek Awal Shift dan Kunci Toko perlu mencatat kamu ada di toko. Setelah tekan "Oke", HP akan bertanya izin lokasi. Pilih <b>Izinkan / Allow</b>.') + '</div>' +
       '<button id="geoPreOk" style="display:block;width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;background:#FDCD17;color:#111;font-size:16px;font-weight:800;font-family:inherit">' + (zh ? '好' : 'Oke') + '</button></div>';
     document.body.appendChild(d);
     document.getElementById('geoPreOk').onclick = function () { d.remove(); getGeo(cb); };
@@ -359,7 +359,7 @@ function geoAsk(cb) {
   show();
 }
 function needGeo(retry) { busy(L === 'zh' ? '正在定位…' : 'Mencari lokasi…'); getGeo(function (g) { busy(); if (!g) return geoFail(retry); retry(); }); }
-var GEO_INTRO_ZH = '上班打卡、上班检查、下班打卡都要用定位。下面的设置只要做一次，以后就不用再管。', GEO_INTRO_ID = 'Absen Masuk, Cek Awal Shift, dan Absen Pulang butuh lokasi. Pengaturan ini cukup sekali saja.';
+var GEO_INTRO_ZH = '上班检查和离店锁门都要用定位。下面的设置只要做一次，以后就不用再管。', GEO_INTRO_ID = 'Cek Awal Shift dan Kunci Toko butuh lokasi. Pengaturan ini cukup sekali saja.';
 var GEO_HELP_ZH = '还是不行？截图发给你的区域主管。', GEO_HELP_ID = 'Masih tidak bisa? Kirim screenshot ke Area Supervisor kamu.';
 function geoFail(retry) { geoHelp(retry, 1); }
 function geoHelpRetry() { var d = document.getElementById('geoHelp'); if (d) d.remove();
@@ -427,11 +427,12 @@ function render() {
   if (!S.sess) { a.innerHTML = vHb() + vLogin(); if (S._li) { document.getElementById('eid').value = S._li[0]; document.getElementById('pw').value = S._li[1]; S._li = null; } return; }
   if (S.sess.mustChange) { a.innerHTML = vHb() + vNewPw(); return; }
   var v = S.view, h = '';
-  if (v === 'home') h = vHome(); else if (v === 'notices') h = vNotices(); else if (v === 'absen') h = vAbsen(); else if (v === 'poin') h = vPoin(); else if (v === 'saya') h = vSaya(); else if (v === 'pw') h = vMyPw(); else if (v === 'sales') h = vSales(); else if (v === 'mysales') h = vMySales(); else if (v === 'rec') h = vRec(); else if (v === 'tugas') h = vTugas(); else if (v === 'tugasx') h = vTugasX(); else if (v === 'cax') h = vCaX(); else if (v === 'mystore') h = vMyStore(); else if (v === 'mypc') h = vMyPc(); else if (v === 'goods') h = vGoods();
+  if (v === 'home') h = vHome(); else if (v === 'poin') h = vPoin(); else if (v === 'saya') h = vSaya(); else if (v === 'pw') h = vMyPw(); else if (v === 'sales') h = vSales(); else if (v === 'mysales') h = vMySales(); else if (v === 'rec') h = vRec(); else if (v === 'tugas') h = vTugas(); else if (v === 'tugasx') h = vTugasX(); else if (v === 'cax') h = vCaX(); else if (v === 'mystore') h = vMyStore(); else if (v === 'mypc') h = vMyPc(); else if (v === 'goods') h = vGoods();
   else if ((window.XV || {})[v]) h = XV[v]();
   if (v === 'home' || v === 'poin' || v === 'saya' || v === 'tugas') h += vNav();
-  a.innerHTML = vHb() + h;
+  a.innerHTML = (NOHB[v] ? '' : vHb()) + h;
 }
+var NOHB = { pick: 1, support: 1, doneby: 1, kunci: 1 };   // 这几页照设计稿用自己的黑色顶栏
 // 2026-11-22：登录过期跳回登录页时，提示固定显示在登录框上方（通用原因，分点）
 var EXPIRED = 0;
 function vLogin() {
@@ -515,12 +516,6 @@ function loadHome() {
 }
 function shiftLbl(s) { return s ? t('shiftN')[s.code] + ' ' + s.start + '–' + s.end : ''; }
 function hmAdd(hm, d) { var p = hm.split(':'), m = +p[0] * 60 + +p[1] + d; return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); }
-function dayLbl(d) {
-  var x = new Date(d + 'T00:00:00'), dn = L === 'id' ? ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'] : ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-  var mn = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-  return L === 'id' ? dn[x.getDay()] + ', ' + x.getDate() + ' ' + mn[x.getMonth()] : (x.getMonth() + 1) + ' 月 ' + x.getDate() + ' 日 ' + dn[x.getDay()];
-}
-function firstName(n) { return String(n || '').split(' ')[0]; }
 // 首页：最上面只放「下一步」；门店的事写清是谁做的；迟到时按钮变红；早班最后一步是「门店情况」
 // 首页人员卡：排版照 LK Hub（头像左、问候+日期、名字），颜色反过来：黄底黑字、黑色头像、底边黑线；右上角齿轮换头像
 function greetT() { var h = new Date().getHours(), zh = L === 'zh'; return h < 11 ? (zh ? '早上好' : 'Selamat pagi') : h < 15 ? (zh ? '中午好' : 'Selamat siang') : h < 18 ? (zh ? '下午好' : 'Selamat sore') : (zh ? '晚上好' : 'Selamat malam'); }
@@ -567,79 +562,310 @@ function avMenu() {
 }
 function avPick(cam) { var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (cam) { i.setAttribute('capture', 'user'); i.setAttribute('data-step', 'avatar'); i.setAttribute('data-hint', L === 'zh' ? '头像' : 'Foto profil'); } i.onchange = function () { var f = i.files && i.files[0]; if (!f) return; phBusy(); var img = new Image(), url = URL.createObjectURL(f); img.onload = function () { phDone(); var n = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 160; c.getContext('2d').drawImage(img, (img.naturalWidth - n) / 2, (img.naturalHeight - n) / 2, n, n, 0, 0, 160, 160); URL.revokeObjectURL(url); var q = .85, d = c.toDataURL('image/jpeg', q); while (d.length > 40000 && q > .4) { q -= .1; d = c.toDataURL('image/jpeg', q); } avSave(d); }; img.onerror = function () { phDone(); toast(t('err')); }; img.src = url; }; i.click(); }
 function avSave(d) { var m = document.getElementById('avm'); if (m) m.remove(); busy(L === 'zh' ? '正在保存头像…' : 'Menyimpan foto…'); api('setAvatar', [S.sess.token, d]).then(function (r) { busy(); if (!r || !r.ok) return toast(t('err')); if (S.home) S.home.avatar = r.avatar || ''; render(); toast(L === 'zh' ? '头像已更新' : 'Foto profil diperbarui'); }).catch(function () { busy(); toast(t('err')); }); }
-// ---------- 通知栏（2026-11-19）：人员卡下面固定一行。有通知显示最重要的一条 + 还有几条；没有就显示一行浅灰字 ----------
-var NLV = { urgent: ['#d93025', '#fdecea'], important: ['#b06000', '#fff4d6'], info: ['#5f6368', '#f1f1ef'] };
-function nRead() { try { return JSON.parse(localStorage.getItem('tk_nr_' + ((S.sess && S.sess.user.nick) || '').toLowerCase()) || '{}'); } catch (e) { return {}; } }
-function nMark(ids) { var r = nRead(); ids.forEach(function (i) { r[i] = 1; }); try { localStorage.setItem('tk_nr_' + S.sess.user.nick.toLowerCase(), JSON.stringify(r)); } catch (e) {} }
-function nList(H) { var r = nRead(), o = { urgent: 0, important: 1, info: 2 }; return ((H && H.notices) || []).map(function (n) { n.read = n.kind === 'ann' && !!r[n.id]; return n; })
-  .sort(function (a, b) { return (a.ended - b.ended) || (a.read - b.read) || (o[a.level] - o[b.level]) || String(b.date || '').localeCompare(String(a.date || '')); }); }
-function nTxt(n) { return L === 'zh' ? n.zh : n.id_; }
-function nBar(H) {
-  var all = nList(H), act = all.filter(function (n) { return !n.read && !n.ended; }), zh = L === 'zh';
-  if (!act.length && S.view === 'home') return '';
-  if (!act.length) return '<div onclick="go(\'notices\')" style="margin:10px 14px 0;padding:11px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:14px;color:#9aa0a6;cursor:pointer;display:flex;justify-content:space-between"><span>✓ ' + (zh ? '目前没有需要你处理的事' : 'Tidak ada yang perlu kamu urus') + '</span><span>›</span></div>';
-  var n = act[0], c = NLV[n.level] || NLV.info, more = act.length - 1;
-  return '<div onclick="go(\'notices\')" style="margin:10px 14px 0;padding:11px 14px;border-radius:12px;background:' + c[1] + ';border:1px solid ' + c[0] + '33;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:50%;background:' + c[0] + ';flex:none"></span><b style="flex:1;color:' + c[0] + ';overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(nTxt(n).t) + '</b><span style="color:' + c[0] + ';white-space:nowrap">' + (more > 0 ? '+' + more + ' ' : '') + '›</span></div>';
+// ================= #132（12/19 Victory 定稿）LK Toko 改版：今天四项、确认门店 / 临时支援、离店锁门、我的记录 =================
+// 考勤以 GreatDay 为准（只显示、不判断）；首页不放提醒卡、不放通知；四项不限时间、不设先后、每天 05:00 重置；每项先确认门店。
+window.XV = window.XV || {};   // 页面表（下面 XV.xxx 先挂上，后面的 Object.assign 合并）
+var IT = {
+  cek: { zh: '上班检查', id: 'Cek Awal Shift', full: ['上班检查', 'Cek Awal Shift'], go: ['去填写', 'Isi'] },
+  survey: { zh: '下班问卷', id: 'Akhir Shift', full: ['下班问卷', 'Laporan Akhir Shift'], go: ['去填写', 'Isi'] },
+  report: { zh: '营业日报', id: 'Laporan Harian', full: ['营业日报', 'Laporan Penutupan Harian'], go: ['去填写', 'Isi'] },
+  kunci: { zh: '离店锁门', id: 'Kunci Toko', full: ['离店锁门', 'Kunci Toko'], go: ['去拍照', 'Foto'] },
+};
+var IT_IC = {
+  cek: '<path d="M9 4h6M9 4a2 2 0 0 0-2 2h10a2 2 0 0 0-2-2M7 6H5v14h14V6h-2"/><path d="M9 13l2 2 4-4"/>',
+  survey: '<path d="M8 4h8l3 3v13H5V4z"/><path d="M9 12h6M9 16h4"/>',
+  report: '<path d="M8 4h8l3 3v13H5V4z"/><path d="M9 12h6M9 16h4"/>',
+  kunci: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+};
+function itShort(k) { return L === 'zh' ? IT[k].zh : IT[k].id; }
+function itFull(k) { return IT[k].full[L === 'zh' ? 0 : 1]; }
+var WD_ZH = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'], WD_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], MON_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+function dayLong(d) { var x = new Date(d + 'T12:00:00Z'), w = x.getUTCDay(), m = x.getUTCMonth(), dd = x.getUTCDate();
+  return L === 'zh' ? (m + 1) + ' 月 ' + dd + ' 日 · ' + WD_ZH[w] : WD_ID[w] + ', ' + dd + ' ' + MON_ID[m]; }
+function aSid() { return (S.act && S.act.id) || (S.home && S.home.store && S.home.store.id) || ''; }
+// 每一项页面最上面：这一项确认的门店（支援的店带「支援」）
+function stLine() { return '<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;margin:0 0 10px"><b>' + esc(aName()) + (S.act && S.act.support ? ' <span style="font-size:11px;background:#e8f0fe;color:#1a56b8;border-radius:6px;padding:1px 6px">' + zi('支援', 'Bantuan') + '</span>' : '') + '</b><span style="font-size:12px;color:#5E636A">' + zi('已确认门店', 'Toko sudah dikonfirmasi') + '</span></div>'; }
+function aName() { return (S.act && S.act.name) || (S.home && S.home.store && S.home.store.name) || ''; }
+
+// ---------- GreatDay 今日排班区（R329：只显示、不判断、不标红） ----------
+function gdBox(G, storeFallback, rightLbl) {
+  G = G || { state: 'na' };
+  var zh = L === 'zh', na = G.state === 'na', none = '<span style="color:#6B7076;font-weight:400;font-size:12px">' + zi('暂无记录', 'Belum ada') + '</span>';
+  var cell = function (lb, v, first) { return '<div style="display:flex;flex-direction:column;gap:3px;padding:0 10px;' + (first ? '' : 'border-left:1px solid #E3E1DA;') + '"><span style="font-size:11px;color:#5E636A">' + lb + '</span><b style="font-size:15px;line-height:1.2">' + v + '</b></div>'; };
+  var shift = na ? '—' : G.state === 'ok' ? esc(G.shift) : '<span style="font-size:13px">' + zi('暂无排班', 'Tidak ada jadwal') + '</span>';
+  var store = na ? zi('未获取到排班信息', 'Data jadwal belum tersedia') : esc(G.store || storeFallback || '');
+  return '<div style="background:#F6F5F1;border-radius:12px;padding:10px 0 11px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;align-items:baseline;padding:0 12px;gap:8px"><b style="font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + store + '</b>' +
+    '<span style="font-size:11px;color:#6B7076;white-space:nowrap">' + (rightLbl || 'GreatDay' + (G.syncAt ? ' · ' + esc(G.syncAt) : '')) + '</span></div>' +
+    '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr))">' + cell(zi('今日排班', 'Jadwal'), shift, 1) + cell(zi('上班打卡', 'Masuk'), G.in ? esc(G.in) : none) + cell(zi('下班打卡', 'Pulang'), G.out ? esc(G.out) : none) + '</div></div>';
 }
-function vNotices() {
-  var H = S.home, zh = L === 'zh', all = nList(H);
-  nMark(all.filter(function (n) { return n.kind === 'ann'; }).map(function (n) { return n.id; }));
-  var h = '<div class="page"><button class="back" onclick="go(\'home\')">' + t('back') + '</button><h2>' + (zh ? '通知' : 'Pemberitahuan') + '</h2>';
-  if (!all.length) return h + '<div class="card" style="color:#9aa0a6;text-align:center;padding:28px 16px">' + (zh ? '目前没有通知' : 'Belum ada pemberitahuan') + '</div></div>';
-  return h + all.map(function (n) { var c = NLV[n.level] || NLV.info, x = nTxt(n), dim = n.read || n.ended;
-    return '<div class="card" style="border-left:5px solid ' + (dim ? '#ccc' : c[0]) + (dim ? ';opacity:.7' : '') + '"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:15px;color:' + (dim ? '#5f6368' : c[0]) + '">' + esc(x.t) + '</b><span style="font-size:12px;color:#9aa0a6;white-space:nowrap">' + esc(n.ended ? (zh ? '已结束' : 'Selesai') : n.read ? (zh ? '已读' : 'Sudah dibaca') : (n.date || '').slice(5)) + '</span></div>' + (x.b ? '<div style="font-size:14px;margin-top:6px;line-height:1.5;white-space:pre-line">' + esc(x.b) + '</div>' : '') + '</div>'; }).join('') + '</div>';
+// ---------- 四项一排 ----------
+function itCell(k, H) {
+  var I = H.today.items, zh = L === 'zh', done = false, sub = '', red = false, multi = (H.stores || []).length > 1;
+  if (k === 'cek' || k === 'survey') { var x = I[k]; done = !!x; sub = x ? x.time : IT[k].go[zh ? 0 : 1]; }
+  else { var R = I[k]; if (!R.total) sub = IT[k].go[zh ? 0 : 1];
+    else if (multi) { done = R.done === R.total; sub = k === 'report' ? zi(R.done + '/' + R.total + ' 家已交', R.done + '/' + R.total + ' toko sudah kirim') : zi(R.done + '/' + R.total + ' 家已拍', R.done + '/' + R.total + ' toko sudah foto'); red = !done; }
+    else { var s0 = R.stores[0]; done = !!(s0 && s0.time); sub = done ? (s0.name ? esc(s0.name) + ' ' : '') + s0.time : IT[k].go[zh ? 0 : 1]; } }
+  var ring = done ? '<span style="width:38px;height:38px;border-radius:99px;background:#1E8E3E;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>'
+    : '<span style="width:38px;height:38px;border-radius:99px;background:#FFFFFF;border:1.5px dashed #141414;box-sizing:border-box;display:flex;align-items:center;justify-content:center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + IT_IC[k] + '</svg></span>';
+  var col = done ? '#1E8E3E' : red ? 'var(--r)' : '#141414';
+  return '<a href="#" onclick="itGo(\'' + k + '\');return false" style="display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 2px;border-radius:12px;text-decoration:none;color:#141414;text-align:center;min-height:96px;box-sizing:border-box">' + ring +
+    '<b style="font-size:12px;line-height:1.25;min-height:30px;display:flex;align-items:center">' + itShort(k) + '</b><span style="font-size:11px;color:' + col + ';font-weight:700">' + sub + '</span></a>';
+}
+function todayCard(H) {
+  var n = H.today.n, zh = L === 'zh';
+  var right = n === 4 ? '<span style="font-size:13px;color:#1E8E3E;font-weight:700">' + zi('今天都完成了 ✓', 'Semua selesai hari ini ✓') + '</span>' : '<span style="font-size:13px">' + zi('已完成 <b style="font-size:17px">' + n + '</b> / 4', '<b style="font-size:17px">' + n + '</b> / 4 selesai') + '</span>';
+  return '<div style="background:#FFFFFF;border-radius:16px;border:1px solid #E6E4DF;padding:12px;display:flex;flex-direction:column;gap:10px;margin:0 14px 10px"><div style="display:flex;justify-content:space-between;align-items:baseline;padding:0 2px"><span style="font-size:16px;font-weight:800">' + zi('今天', 'Hari Ini') + ' <span style="font-size:12px;font-weight:400;color:#5E636A">' + dayLong(H.today.date) + '</span></span>' + right + '</div>' +
+    gdBox(H.gd, H.store && H.store.name) + '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px">' + ['cek', 'survey', 'report', 'kunci'].map(function (k) { return itCell(k, H); }).join('') + '</div></div>';
+}
+// ---------- 本月门店销售 + 本月积分（并排小卡，内容和原来一样，点进各自页面） ----------
+function miniCards(H) {
+  var R = H.store && S.ss && S.ss[H.store.id + '_cur'], zh = L === 'zh', P = H.points || {};
+  var sales;
+  if (!R) sales = '<b style="font-size:22px;opacity:.35">–</b><span style="font-size:11px;color:#5E636A">&nbsp;</span>';
+  else { var o = slCalc(R); sales = o.t > 0 ? '<b style="font-size:22px">' + pc1(o.ach) + '</b><div style="height:8px;border-radius:99px;background:#F0EEE6;overflow:hidden"><div style="width:' + Math.max(0, Math.min(100, o.ach * 100)) + '%;height:100%;background:#FDCD17"></div></div>'
+      : '<b style="font-size:20px">' + jt(o.a) + '</b>';
+    sales += '<span style="font-size:11px;color:#5E636A">' + zi('数据到 ', 'Data s/d ') + mdShort(R.asOf) + '</span>'; }
+  var gap = P.inTop10 ? zi('已进前 10', 'Sudah 10 besar') : P.gap == null ? '' : zi('还差 ' + P.gap + ' 分进前 10', P.gap + ' poin lagi ke 10 besar');
+  var c = 'background:#FFFFFF;border-radius:16px;border:1px solid #E6E4DF;padding:12px 14px;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:#141414;min-width:0;cursor:pointer';
+  return '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 14px 10px"><div style="' + c + '" onclick="go(\'sales\')"><span style="font-size:12px;color:#5E636A;font-weight:600">' + zi('本月门店销售 ›', 'Penjualan toko ›') + '</span>' + sales + '</div>' +
+    '<div style="' + c + '" onclick="go(\'poin\')"><span style="font-size:12px;color:#5E636A;font-weight:600">' + zi('本月积分 ›', 'Poin bulan ini ›') + '</span><b style="font-size:22px">' + totP(P.total) + ' <span style="font-size:12px;color:#5E636A;font-weight:400">' + zi('分', 'poin') + '</span></b><span style="font-size:11px;color:#5E636A">' + gap + '</span></div></div>';
+}
+function badge(n) { return n ? '<span style="position:absolute;top:6px;right:6px;min-width:18px;height:18px;border-radius:99px;background:#B42318;color:#FFFFFF;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;box-sizing:border-box">' + (n > 9 ? '9+' : n) + '</span>' : ''; }
+function entries() {
+  var sc = ((S.scp && S.scp.todo) || []).length, ot = 0; ((S.otp && S.otp.stores) || []).forEach(function (x) { ot += (x.toOpen || 0) + (x.back || 0); });
+  var c = 'position:relative;background:#FFFFFF;border:1px solid #E6E4DF;border-radius:14px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:5px;color:#141414;font-size:12px;text-align:center;line-height:1.2;cursor:pointer';
+  var e = function (ic, lb, onc, n) { return '<div style="' + c + '" onclick="' + onc + '">' + badge(n) + '<span style="width:22px;height:22px;display:block">' + ic + '</span>' + lb + '</div>'; };
+  var sv = function (d) { return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
+  return '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 14px 10px">' + e(sv('<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>'), t('more')[0], "S.gd=null;go('goods')", 0) +
+    e(sv('<path d="M14.7 6.3a4 4 0 00-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 005.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/>'), t('more')[1], 'lpGo()', 0) +
+    e(sv('<path d="M4 5h6a2 2 0 012 2v13a2 2 0 00-2-2H4zM20 5h-6a2 2 0 00-2 2v13a2 2 0 012-2h6z"/>'), 'LK School', 'scGo(0)', sc) + e(sv('<path d="M10 3h4v5l3 4v9H7v-9l3-4z"/><path d="M7 14h10"/>'), 'Open Tester', 'otGo()', ot) + '</div>';
 }
 function vHome() {
   var H = S.home, u = S.sess.user;
-  var multi = H && H.stores && H.stores.length > 1;
-  var ov = '';
-  var top = pfCard(H, u) + ov + nBar(H) + gdBanner();
+  scPeek(); gdPeek(); tkPeek(); caPeek(); otPeek();
+  var top = pfCard(H, u) + gdBanner();
   if (u.test) top += '<div class="info">' + t('test') + '</div>';
-  if (!H) return top + '<div class="next"><div class="lbl">' + t('next') + '</div><div class="t" style="opacity:.35">· · ·</div><div class="s">&nbsp;</div><button class="btn" disabled>&nbsp;</button></div><div class="card"><h3>' + t('today') + '</h3><div class="steps">' + t('steps').map(function (n, k) { return '<div class="st"><div class="dot">' + (k + 1) + '</div>' + n + '</div>'; }).join('') + '</div></div><div class="card"><h3>' + t('pts') + '</h3><div class="pts"><div class="big" style="opacity:.3">–</div></div></div>';
+  if (!H || !H.today) return top + '<div class="card" style="text-align:center;opacity:.5">' + t('loading') + '</div>';
   if (!H.store) return top + '<div class="alert">' + t('noStore') + '</div>';
-  var nxc = function (ti, sub, onc, b) { return '<div class="next"><div class="lbl">' + t('next') + '</div><div class="t">' + ti + '</div><div class="s">' + sub + '</div><button class="btn" onclick="' + onc + '">' + b + '</button></div>'; };
-  var other = H.inToday && H.store && H.inToday !== H.store.id, nx = '';
-  // 2026-11-22：首页一个大按钮，"下一步做什么"由后台 home.flow 算
-  if (S.swLoading) nx = '<div class="next"><div class="lbl">' + t('next') + '</div><div class="t" style="opacity:.35">· · ·</div><div class="s">' + t('loading') + '</div></div>';
-  else if (other && H.doneToday) nx = '<div class="next" style="background:var(--okb);color:#000"><div class="lbl" style="color:var(--ok)">' + t('today') + '</div><div class="t">' + t('allDone') + '</div><div class="s" style="color:#3c4043">' + t('doneS')(H.doneToday) + '</div></div>';
-  else if (other) { var inSt = (H.stores.filter(function (x) { return x.id === H.inToday; })[0] || {}).name || ''; nx = nxc(esc(H.store.name), t('otherSt')(esc(inSt)), "pickSt('" + H.inToday + "')", t('backSt')(esc(inSt))); }
-  else nx = flowCard(H);
-  var todayCard = other ? '' : '<div class="card"><h3>' + t('today') + '</h3>' + flowSteps(H) + '</div>';
-  var P = H.points;
-  var gap = P.inTop10 ? t('in10')(P.rank) : (P.gap == null ? t('gapNone') : t('gap')(P.gap));
-  var pts = '<div class="card" style="cursor:pointer" onclick="go(\'poin\')"><h3>' + t('pts') + '</h3><div class="pts"><div class="big">' + totP(P.total) + '<small>' + t('u') + '</small></div><div class="gap" onclick="go(\'poin\')">' + gap + ' ›</div></div>' +
-    '</div>';
-  var more = '<div class="more">' + [IC.box, IC.wrench, IC.book].map(function (ic, k) {
-    if (k === 0) return '<div class="live" onclick="S.gd=null;go(\'goods\')">' + ic + t('more')[k] + '<br><small>' + (L === 'zh' ? '补货 · 收货 · 库存' : 'Kiriman · stok') + '</small></div>';
-    if (k === 1) return '<div class="live" onclick="lpGo()">' + ic + t('more')[k] + '<br><small>' + (L === 'zh' ? '报修 · 反馈' : 'Perbaikan · masukan') + '</small></div>';
-    var nt = ((S.scp && S.scp.todo) || []).length;
-    return '<div class="live" onclick="scGo(0)">' + ic + t('more')[k] + '<br><small' + (nt ? ' style="color:var(--r);font-weight:700"' : '') + '>' + (nt ? (L === 'zh' ? nt + ' 份必学' : nt + ' wajib') : (L === 'zh' ? '学习 · 考试' : 'Belajar · ujian')) + '</small></div>'; }).join('') + otTile() + '</div>';   // #164：Open Tester 放第二行第一个（一行 3 个，Victory 12/18 定）
-  // 首页三个入口都已上线：货品（本店货品）、报修与反馈、LK School（2026-11-21）
-  return top + nx + todayCard + caTodoCard() + tkTodoCard() + otTodoCard() + scTodoCard() + salesCard(H) + pts + more;
+  return top + todayCard(H) + miniCards(H) + entries() + '<div style="height:84px"></div>';
 }
+// 任务红色数字 = 任务页「待完成」条数（门店任务、确认收货、检核整改、LK School 必学、Open Tester 初始登记）；审批中的不算，被退回的算；超过 9 显示 9+
+function taskN() { return (S.gdp && S.gdp.task ? 1 : 0) + ((S.scp && S.scp.todo) || []).length + tkNeed().length + caAct().length; }
 function vNav() {
-  var items = [['home', IC.home], ['tugas', IC.task], ['poin', IC.star], ['saya', IC.user]];
-  var dot = (S.gdp && S.gdp.task) || (S.scp && (S.scp.todo || []).length) || tkNeed().length || caAct().length || ((S.otp && S.otp.stores) || []).some(function (x) { return x.toOpen || x.back; });
-  return '<div class="nav">' + items.map(function (x, k) { return '<a href="#" class="' + (S.view === x[0] ? 'on' : '') + '" onclick="go(\'' + x[0] + '\');return false" style="position:relative">' + x[1] + t('nav')[k] + (x[0] === 'tugas' && dot ? '<span style="position:absolute;top:4px;right:calc(50% - 16px);width:9px;height:9px;border-radius:5px;background:#e5322d"></span>' : '') + '</a>'; }).join('') + '</div>';
+  var items = [['home', IC.home], ['tugas', IC.task], ['poin', IC.star], ['saya', IC.user]], n = taskN();
+  return '<div class="nav">' + items.map(function (x, k) { return '<a href="#" class="' + (S.view === x[0] ? 'on' : '') + '" onclick="go(\'' + x[0] + '\');return false" style="position:relative">' + x[1] + t('nav')[k] +
+    (x[0] === 'tugas' && n ? '<span style="position:absolute;top:2px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:99px;background:#B42318;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;box-sizing:border-box">' + (n > 9 ? '9+' : n) + '</span>' : '') + '</a>'; }).join('') + '</div>';
 }
+
+// 这几页（选门店 / 临时支援 / 同事已交 / 离店锁门）照设计稿：黑色顶栏 + 返回箭头 + 标题，按钮黑色
+function nbTop(title, back) {
+  return '<div style="background:#141414;color:#FFFFFF;display:flex;align-items:center;gap:12px;padding:14px 16px;position:sticky;top:0;z-index:5"><a href="#" onclick="' + (back || "go('home')") + ';return false" style="color:#FFFFFF;display:flex" aria-label="back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><b style="font-size:17px">' + title + '</b></div>';
+}
+var BK = 'background:#141414;color:#FFFFFF';   // 黑色主按钮
+var ST_IC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l1.5-5h13L20 10"/><path d="M5 10v10h14V10"/><path d="M4 10h16"/><path d="M10 20v-5h4v5"/></svg>';
+var SUP_TAG = function () { return ' <span style="font-size:11px;background:#FFF1BE;color:#141414;border-radius:6px;padding:1px 6px;font-weight:700">' + zi('支援', 'Bantuan') + '</span>'; };
+function pkStatus(x, k) {   // 营业日报 / 离店锁门：同事交了 → 灰字「谁 几点 已交」；没交 → 红字
+  if (k !== 'report' && k !== 'kunci') return '';
+  return x.done ? '<span style="font-size:12px;color:#5E636A">' + esc(x.done.name) + ' ' + x.done.time + zi(' 已' + (k === 'kunci' ? '拍' : '交'), (k === 'kunci' ? ' sudah foto' : ' sudah kirim')) + '</span>'
+    : '<span style="font-size:12px;color:#B42318;font-weight:700">' + zi('今天还没' + (k === 'kunci' ? '拍' : '交'), k === 'kunci' ? 'Belum difoto hari ini' : 'Belum dikirim hari ini') + '</span>';
+}
+XV.pick = function () {
+  var P = S.pk || {}, k = P.item, h = nbTop(itFull(k)) + '<div class="page" style="padding-top:16px">';
+  if (P.loading) return h + '<div class="card" style="text-align:center;opacity:.5">' + t('loading') + '</div></div>';
+  var own = P.own || [], sup = P.support || [];
+  if (own.length === 1 && !sup.length) {   // 名单上只负责一家店，今天也没选支援店 → 确认门店
+    var x = own[0];
+    if (x.done) return h + doneNote(k, x) + '</div>';
+    return h + '<h2 style="margin:4px 0 8px">' + zi('确认门店', 'Konfirmasi toko') + '</h2>' +
+      '<div style="font-size:14px;color:#3c4043;margin-bottom:16px;line-height:1.5">' + zi('你要为下面这家店' + (k === 'kunci' ? '拍离店锁门照片' : '填写' + itFull(k)) + '，确认后开始。', 'Kamu akan ' + (k === 'kunci' ? 'foto Kunci Toko' : 'mengisi ' + itFull(k)) + ' untuk toko di bawah. Tekan konfirmasi untuk mulai.') + '</div>' +
+      '<div style="background:#FFFFFF;border:2px solid #141414;border-radius:14px;padding:14px;display:flex;gap:12px;align-items:center"><span style="width:44px;height:44px;border-radius:10px;background:#FDCD17;display:flex;align-items:center;justify-content:center">' + ST_IC + '</span><div><div style="font-size:17px;font-weight:800">' + esc(x.name) + '</div><div style="font-size:12px;color:#5E636A;margin-top:2px">' + zi('名单上你负责的门店', 'Toko kamu') + '</div></div></div>' +
+      '<button class="btn" style="' + BK + ';margin-top:16px" onclick="actStart(\'' + esc(x.id) + '\',false)">' + zi('确认，开始' + (k === 'kunci' ? '拍照' : '填写'), 'Konfirmasi, mulai ' + (k === 'kunci' ? 'foto' : 'isi')) + '</button>' +
+      '<div style="text-align:center;margin-top:18px"><a href="#" onclick="supGo();return false" style="font-size:13px;color:#141414">' + zi('今天在同城别的店帮忙？点这里选支援门店', 'Bantu toko lain di kota yang sama? Pilih di sini') + '</a></div></div>';
+  }
+  // 负责多家 / 今天选过支援店 → 下拉选门店（默认空着，一定要自己选）
+  var sel = P.sel, all = own.concat(sup), cur = all.filter(function (x) { return x.id === sel; })[0], open = P.open !== false && !cur;
+  var opt = function (x, isSup) { var dn = (k === 'report' || k === 'kunci') && x.done;
+    return '<div onclick="S.pk.sel=\'' + esc(x.id) + '\';S.pk.open=false;render()" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 14px;border-top:1px solid #EEECE6;cursor:pointer;' + (dn ? 'background:#F6F5F1;' : '') + '"><span style="font-size:15px;' + (dn ? 'color:#6B7076' : '') + '">' + esc(x.name) + (isSup ? SUP_TAG() : '') + '</span>' + pkStatus(x, k) + '</div>'; };
+  h += '<h2 style="margin:4px 0 12px">' + zi('请选择要' + (k === 'kunci' ? '拍离店锁门' : '填写' + itFull(k)) + '的门店', 'Pilih toko untuk ' + itFull(k)) + '</h2><div style="font-size:13px;font-weight:700;margin:0 2px 6px">' + zi('门店', 'Toko') + '</div>' +
+    '<div onclick="S.pk.open=' + (open ? 'false' : 'true') + ';render()" style="background:#FFFFFF;border:2px solid #141414;border-radius:12px;padding:14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer"><span style="font-size:15px;' + (cur ? 'font-weight:700' : 'color:#6B7076') + '">' + (cur ? esc(cur.name) + (sup.some(function (y) { return y.id === cur.id; }) ? SUP_TAG() : '') : zi('请选择门店', 'Pilih toko')) + '</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="' + (open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6') + '"/></svg></div>';
+  if (open) h += '<div style="background:#FFFFFF;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.08);margin-top:8px;overflow:hidden"><div style="padding:10px 14px;font-size:12px;color:#5E636A">' + zi('名单上你负责的门店', 'Toko kamu') + '</div>' + own.map(function (x) { return opt(x, false); }).join('') +
+    (sup.length ? '<div style="padding:10px 14px;font-size:12px;color:#5E636A;border-top:1px solid #EEECE6">' + zi('今天支援的门店', 'Toko yang dibantu hari ini') + '</div>' + sup.map(function (x) { return opt(x, true); }).join('') : '') +
+    '<div onclick="supGo()" style="padding:13px 14px;cursor:pointer;font-weight:700;border-top:1px solid #EEECE6">＋ ' + zi('临时支援其他门店', 'Bantu toko lain') + '</div></div>';
+  h += '<div style="font-size:12px;color:#5E636A;margin:10px 2px 16px;line-height:1.5">' + zi('默认空着，一定要自己选。' + ((k === 'report' || k === 'kunci') ? '已经有同事交过的店，点进去只能查看。' : ''), 'Wajib pilih sendiri.' + ((k === 'report' || k === 'kunci') ? ' Toko yang sudah dikirim rekan hanya bisa dilihat.' : '')) + '</div>';
+  if (!cur) return h + '<button class="btn" disabled style="background:#D6D6D2;color:#6B7076">' + zi('先选门店', 'Pilih toko dulu') + '</button></div>';
+  if ((k === 'report' || k === 'kunci') && cur.done) return h + '<button class="btn" style="' + BK + '" onclick="doneGo(\'' + esc(cur.id) + '\')">' + zi('查看', 'Lihat') + '</button></div>';
+  return h + '<button class="btn" style="' + BK + '" onclick="actStart(\'' + esc(cur.id) + '\',' + (sup.some(function (x) { return x.id === cur.id; }) ? 'true' : 'false') + ')">' + zi('确认，开始' + (k === 'kunci' ? '拍照' : '填写'), 'Konfirmasi, mulai ' + (k === 'kunci' ? 'foto' : 'isi')) + '</button></div>';
+};
+function doneNote(k, x) {
+  var kn = k === 'kunci';
+  return '<div style="background:#FFFFFF;border-radius:16px;padding:22px 16px;text-align:center;margin-bottom:12px"><div style="width:60px;height:60px;border-radius:99px;background:#FDCD17;margin:0 auto 12px;display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' +
+    '<div style="font-size:19px;font-weight:800">' + zi('今天的' + itFull(k) + '已' + (kn ? '拍' : '提交'), itFull(k) + ' hari ini sudah ' + (kn ? 'difoto' : 'dikirim')) + '</div>' +
+    '<div style="margin-top:8px">' + zi('由 <b>' + esc(x.done.name) + '</b> 在 ' + x.done.time + ' ' + (kn ? '拍' : '提交'), 'oleh <b>' + esc(x.done.name) + '</b> pukul ' + x.done.time) + '</div>' +
+    '<div style="font-size:12px;color:#5E636A;margin-top:6px">' + esc(x.name) + ' · ' + (kn ? zi('每家店每天一张，你不用再拍', 'Satu foto per toko per hari, kamu tidak perlu foto lagi') : zi('每家店每天一份，你不用再填', 'Satu laporan per toko per hari, kamu tidak perlu isi lagi')) + '</div></div>';
+}
+XV.doneby = function () {
+  var D = S.dn || {}, k = D.item, h = nbTop(itFull(k)) + '<div class="page" style="padding-top:16px">';
+  if (D.loading || !D.r) return h + '<div class="card" style="text-align:center;opacity:.5">' + t('loading') + '</div></div>';
+  var r = D.r, by = k === 'kunci' ? r.done : (r.by || (r.view ? { name: r.view.name, time: r.view.time } : null));
+  h += doneNote(k, { id: D.id, name: D.name, done: { name: String((by && by.name) || '').split(' ')[0], time: (by && by.time) || '' } });
+  if (k === 'kunci') h += r.done && r.done.photo ? '<div style="background:#FFFFFF;border-radius:16px;padding:8px"><img src="' + esc(r.done.photo) + '" style="width:100%;border-radius:10px;display:block"></div>' : '';
+  else { var v = r.view; h += '<div style="background:#FFFFFF;border-radius:16px;padding:14px 16px"><div style="font-weight:700;margin-bottom:6px">' + zi('提交的内容（只能查看）', 'Isi laporan (hanya bisa dilihat)') + '</div>';
+    h += v ? [[zi('现金', 'Tunai'), money(v.cash)], ['QRIS / EDC', money(v.qris)], ['GrabMart', money(v.grab)], [zi('合计', 'Total'), '<b>' + money(v.total) + '</b>'],
+      [zi('进店人数', 'Pengunjung'), v.visitors], [zi('购买人数', 'Pembeli'), v.buyers], [zi('WA 下单', 'Order WA'), v.waOrder], [zi('WA 新增 / 总数', 'WA baru / total'), v.waNew + ' / ' + v.waTotal],
+      [zi('Google 新增 / 总数', 'Google baru / total'), v.googleNew + ' / ' + v.googleTotal], [zi('还没转的现金', 'Tunai belum disetor'), v.cashStatus === 'LEFT' ? money(v.cashLeft) : 'Rp 0']]
+      .map(function (x) { return '<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid #EEECE6;font-size:14px"><span style="color:#5E636A">' + x[0] + '</span><span>' + x[1] + '</span></div>'; }).join('') +
+      ((v.photos || []).length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + v.photos.map(function (p) { return '<img src="' + esc(p) + '" onclick="recBig(this.src)" style="width:72px;height:72px;object-fit:cover;border-radius:8px">'; }).join('') + '</div>' : '')
+      : '<div style="color:#5E636A;font-size:14px">' + zi('这家店今天点了「填不了」', 'Toko ini memilih "Tidak bisa isi" hari ini') + '</div>';
+    h += '</div>'; }
+  return h + '<button class="btn" style="' + BK + ';margin-top:16px" onclick="go(\'home\')">' + zi('返回今天', 'Kembali ke Hari Ini') + '</button></div>';
+};
+XV.support = function () {
+  var P = S.sup || {}, k = P.item, h = nbTop(itFull(k) + zi(' · 临时支援', ' · Bantu toko lain'), "itGo('" + k + "')") + '<div class="page" style="padding-top:14px">';
+  h += '<div style="font-size:13px;color:#3c4043;margin-bottom:12px;line-height:1.55">' + zi('今天去同城别的店帮忙时用。只能选和你自己门店同一个城市的店。选过的店今天会一直留在你的门店列表里，不用再找。', 'Dipakai saat hari ini bantu di toko lain di kota yang sama. Hanya bisa pilih toko di kota yang sama dengan toko kamu. Toko yang sudah dipilih tetap ada di daftar toko kamu hari ini, tidak perlu cari lagi.') + '</div>';
+  if (P.loading) return h + '<div class="card" style="text-align:center;opacity:.5">' + t('loading') + '</div></div>';
+  h += '<div style="font-size:12px;font-weight:700;margin:0 2px 6px">' + zi('同城门店 · ', 'Toko di kota yang sama · ') + esc((P.cities || []).join(' · ')) + '</div>' +
+    '<div style="background:#FFFFFF;border:2px solid #141414;border-radius:12px;display:flex;align-items:center;gap:8px;padding:0 14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E636A" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input placeholder="' + zi('搜索门店名', 'Cari nama toko') + '" value="' + esc(P.q || '') + '" oninput="S.sup.q=this.value;supList()" style="flex:1;border:0;outline:0;padding:14px 0;font-size:15px;background:transparent"></div>';
+  h += '<div id="suplist" style="margin-top:12px">' + supListHtml() + '</div>';
+  h += '<div style="font-size:12px;color:#5E636A;margin:8px 2px 0">' + ((k === 'report' || k === 'kunci') ? zi('已经有同事交过的店，点进去只能查看。', 'Toko yang sudah dikirim rekan hanya bisa dilihat.') : '') + '</div>';
+  var cur = (P.stores || []).filter(function (x) { return x.id === P.sel; })[0];
+  h += '<div style="height:150px"></div><div style="position:fixed;left:0;right:0;bottom:0;padding:12px 16px 18px;background:linear-gradient(rgba(242,241,237,0),#F2F1ED 30%);max-width:520px;margin:0 auto">';
+  if (!cur) return h + '<button class="btn" disabled style="background:#D6D6D2;color:#6B7076;margin:0">' + zi('先选门店', 'Pilih toko dulu') + '</button></div></div>';
+  return h + '<div style="background:#FFFFFF;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:14px">' + zi('支援门店：', 'Toko bantuan: ') + '<b>' + esc(cur.name) + '</b></div><button class="btn" style="' + BK + ';margin:0" onclick="supConfirm()">' + zi('确认，开始' + (k === 'kunci' ? '拍照' : '填写'), 'Konfirmasi, mulai ' + (k === 'kunci' ? 'foto' : 'isi')) + '</button></div></div>';
+};
+function supListHtml() {
+  var P = S.sup, k = P.item, q = String(P.q || '').trim().toLowerCase(), list = (P.stores || []).filter(function (x) { return !q || String(x.name).toLowerCase().indexOf(q) >= 0; });
+  if (!list.length) return '<div class="card" style="color:#5E636A">' + zi(q ? '没有找到这家店' : '同城没有别的门店', q ? 'Toko tidak ditemukan' : 'Tidak ada toko lain di kota yang sama') + '</div>';
+  return '<div style="background:#FFFFFF;border-radius:14px;overflow:hidden">' + list.map(function (x, i) {
+    var on = P.sel === x.id, dn = (k === 'report' || k === 'kunci') && x.done, bd = i ? 'border-top:1px solid #EEECE6;' : '';
+    if (dn) return '<div onclick="supView(\'' + esc(x.id) + '\')" style="' + bd + 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 14px;cursor:pointer;background:#FAFAF8"><div><div style="font-size:15px;color:#6B7076;font-weight:700">' + esc(x.name) + '</div><div style="font-size:12px;color:#5E636A;margin-top:3px">' + esc(x.done.name) + ' ' + x.done.time + zi(' 已' + (k === 'kunci' ? '拍' : '交') + ' · 点进去只能查看', (k === 'kunci' ? ' sudah foto' : ' sudah kirim') + ' · hanya bisa dilihat') + '</div></div><span style="font-size:12px;border:1px solid #D6D6D2;border-radius:99px;padding:3px 10px;color:#3c4043;white-space:nowrap">' + zi('查看', 'Lihat') + '</span></div>';
+    return '<div onclick="S.sup.sel=\'' + esc(x.id) + '\';render()" style="' + bd + 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 14px;cursor:pointer;' + (on ? 'background:#FFF1BE;' : '') + '"><div><div style="font-size:15px;font-weight:700">' + esc(x.name) + '</div>' +
+      ((k === 'report' || k === 'kunci') ? '<div style="margin-top:3px">' + pkStatus(x, k) + '</div>' : '') + '</div>' + (on ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '</div>';
+  }).join('') + '</div>';
+}
+function supList() { var el = document.getElementById('suplist'); if (el) el.innerHTML = supListHtml(); }
+// ---------- 点进任何一项：先确认门店（每次都要） ----------
+function itGo(k) {
+  S.pk = { item: k, loading: 1, sel: null }; S.view = 'pick'; render(); window.scrollTo(0, 0);
+  api('pickStores', [S.sess.token, k]).then(function (r) { if (!S.pk || S.pk.item !== k) return; S.pk = { item: k, own: r.own || [], support: r.support || [], sel: null }; render(); })
+    .catch(function () { toast(t('err')); go('home'); });
+}
+// 确认了门店 → 进那一项（S.act 记住这一项用哪家店；照片水印上的门店也用它）
+function actStart(id, sup) {
+  var P = S.pk || {}, all = (P.own || []).concat(P.support || []), x = all.filter(function (y) { return y.id === id; })[0] || { id: id, name: id };
+  S.act = { item: P.item, id: x.id, name: x.name, support: !!sup, mine: x.mine || null };
+  var v = P.item === 'kunci' ? 'kunci' : P.item;
+  if (P.item === 'cek') S.ck = null;   // 草稿按门店存：换了门店就读那家店自己的草稿
+  go(v);
+}
+// ---------- 同事已交（营业日报 / 离店锁门）：只能查看 ----------
+function doneGo(id) {
+  var P = S.pk || {}, all = (P.own || []).concat(P.support || []).concat((S.sup && S.sup.stores) || []), x = all.filter(function (y) { return y.id === id; })[0] || { id: id, name: id };
+  S.dn = { item: P.item || (S.sup && S.sup.item), id: x.id, name: x.name, loading: 1 }; S.view = 'doneby'; render(); window.scrollTo(0, 0);
+  var k = S.dn.item;
+  (k === 'kunci' ? api('kunciInfo', [S.sess.token, { storeId: x.id }]) : api('reportInfo', [S.sess.token, { storeId: x.id }])).then(function (r) { if (!S.dn || S.dn.id !== x.id) return; S.dn.loading = 0; S.dn.r = r; render(); }).catch(function () { toast(t('err')); go('home'); });
+}
+// ---------- 临时支援：只能选同城门店（和名单上的店同一个城市），不含自己名单上的、不含测试店 ----------
+function supGo() {
+  var k = (S.pk && S.pk.item) || 'cek'; S.sup = { item: k, loading: 1, q: '', sel: null }; S.view = 'support'; render(); window.scrollTo(0, 0);
+  api('supportList', [S.sess.token, k]).then(function (r) { if (!S.sup || S.sup.item !== k) return; S.sup.loading = 0; S.sup.stores = r.stores || []; S.sup.cities = r.cities || []; render(); }).catch(function () { toast(t('err')); go('home'); });
+}
+function supView(id) { S.pk = S.pk || {}; S.pk.item = S.sup.item; doneGo(id); }
+function supConfirm() {
+  var P = S.sup, x = (P.stores || []).filter(function (y) { return y.id === P.sel; })[0]; if (!x) return;
+  busy(t('sending'));
+  api('supportAdd', [S.sess.token, x.id]).then(function (r) { busy(); if (!r || !r.ok) return toast(r && r.err === 'NOT_SAME_CITY' ? zi('只能选同城的门店', 'Hanya toko di kota yang sama') : t('err'));
+    S.pk = { item: P.item, own: [], support: [{ id: x.id, name: x.name, support: true }] }; actStart(x.id, true); }).catch(function () { busy(); toast(t('err')); });
+}
+// ---------- 离店锁门：确认的门店 + 取景框 + 时间水印 + 快门；只能现场拍；每店每天一张；不给积分；必须拿到定位 ----------
+function kcEnter() { S.kc = { ph: {}, phN: {} }; S.kcInfo = null; api('kunciInfo', [S.sess.token, { storeId: aSid() }]).then(function (r) { S.kcInfo = r; if (S.view === 'kunci') render(); }).catch(function () {}); }
+XV.kunci = function () {
+  var I = S.kcInfo, h = nbTop(itFull('kunci')) + '<div class="page" style="padding-top:16px">';
+  if (I && I.done) return h + doneNote('kunci', { id: aSid(), name: aName(), done: { name: String(I.done.name || '').split(' ')[0], time: I.done.time } }) + '<button class="btn" style="' + BK + '" onclick="go(\'home\')">' + zi('返回今天', 'Kembali ke Hari Ini') + '</button></div>';
+  h += '<div style="background:#FFFFFF;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><span style="display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l1.5-5h13L20 10"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg><b>' + esc(aName()) + '</b>' + (S.act && S.act.support ? SUP_TAG() : '') + '</span><span style="font-size:12px;color:#5E636A">' + zi('已确认门店', 'Toko sudah dikonfirmasi') + '</span></div>';
+  var list = phList('kc.lock'), ph = list[0], inp = '<input id="f_kc_lock" type="file" accept="image/*" capture="environment" data-step="kc.lock" data-hint="' + esc(phHint('kc.lock')) + '" style="display:none" onchange="' + oc('phPick', '__I__', 'kc.lock', 1).replace('&quot;__I__&quot;', 'this').replace("'__I__'", 'this') + '">';
+  if (!ph) {   // 还没拍：取景框 + 快门（点了打开页面内相机，只能现场拍）
+    h += '<label for="f_kc_lock" style="display:block;position:relative;background:#26272B;border-radius:16px;aspect-ratio:3/4;cursor:pointer"><span style="position:absolute;left:18%;right:18%;top:24%;bottom:24%;border:2px dashed rgba(255,255,255,.75);border-radius:6px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px;color:#FFFFFF;font-size:14px;text-align:center">' + zi('把锁好的店门放进框里', 'Masukkan pintu yang sudah dikunci ke bingkai') + '</span>' +
+      '<span style="position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.6);color:#FFFFFF;font-size:12px;padding:4px 8px;border-radius:6px">' + esc(wmNow().replace('T', ' ').slice(0, 16)) + zi(' · 自动加在照片上', ' · otomatis di foto') + '</span></label>' +
+      '<div style="font-size:13px;color:#3c4043;margin:12px 2px;line-height:1.5">' + zi('关好灯、锁好门以后拍。只能现场拍，不能从相册选。每家店每天一张，同事拍了就算完成。', 'Foto setelah lampu dimatikan dan pintu dikunci. Harus foto langsung, tidak bisa dari galeri. Satu foto per toko per hari, kalau rekan sudah foto berarti selesai.') + '</div>' + geoStat() +
+      '<label for="f_kc_lock" aria-label="shutter" style="display:block;width:74px;height:74px;border-radius:99px;background:#FDCD17;border:5px solid #141414;margin:8px auto 0;box-sizing:border-box;cursor:pointer"></label>' + inp + '</div>';
+    return h;
+  }
+  h += '<div style="position:relative;border-radius:16px;overflow:hidden;background:#222;aspect-ratio:3/4">' + ((ph.d || ph.url) ? '<img src="' + esc(ph.d || ph.url) + '" style="width:100%;height:100%;object-fit:cover;display:block">' : '') +
+    (ph.st === 'up' ? '<div style="position:absolute;inset:0;background:rgba(0,0,0,.45);color:#fff;display:flex;align-items:center;justify-content:center">⏳ ' + t('upl') + '</div>' : ph.st === 'err' ? '<div onclick="' + oc('phRetry', 'kc.lock', 0) + '" style="position:absolute;inset:0;background:rgba(179,38,30,.75);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;cursor:pointer">' + zi('上传失败，点这里重试', 'Gagal unggah, ketuk untuk coba lagi') + '</div>' : '') + '</div>' +
+    '<button class="btn ghost" style="margin-top:10px" onclick="' + oc('phDel', 'kc.lock', 0) + '">' + zi('重拍', 'Foto ulang') + '</button>' + geoStat();
+  var ok = ph.st === 'ok';
+  return h + '<button class="btn" style="' + BK + '"' + (ok ? '' : ' disabled') + ' onclick="kcSend()">' + zi('提交', 'Kirim') + '</button>' + inp + '</div>';
+};
+function kcSend() {
+  if (!geoOk()) return needGeo(function () { kcSend(); });
+  busy(t('sending'));
+  api('submitKunci', [S.sess.token, { storeId: aSid(), photo: phIds('kc.lock')[0], geo: geoArg() }], 2).then(function (r) { busy();
+    if (!r || !r.ok) return toast(r && r.err === 'NO_GEO' ? zi('要打开定位才能提交', 'Aktifkan lokasi untuk mengirim') : t('err'));
+    if (r.dup) { toast(zi('同事已经拍过了', 'Rekan sudah foto')); return go('home'); }
+    S.kc = null; afterStep(zi('离店锁门已拍', 'Foto kunci toko terkirim'), r.time + ' · ' + esc(r.store), null);
+  }).catch(function () { busy(); toast(t('err')); });
+}
+// ---------- 我的记录（取代「我的考勤」）：月历按 GreatDay 有没有上班打卡；点某天看 GreatDay 三格 + 我在 LK Toko 做的 ----------
+function recLoad(ym) { S.rc = S.rc || {}; S.rc.loading = 1; api('recMonth', [S.sess.token, ym || null]).then(function (r) { S.rc.m = r; S.rc.loading = 0; if (S.view === 'rec') render(); }).catch(function () { S.rc.loading = 0; toast(t('err')); }); }
+function recDayLoad(d) { S.rc.sel = d; S.rc.day = null; render(); api('recDay', [S.sess.token, d]).then(function (r) { if (S.rc.sel !== d) return; S.rc.day = r; if (S.view === 'rec') render(); }).catch(function () { toast(t('err')); }); }
+var RK = { cek: IT.cek, survey: IT.survey, report: IT.report, kunci: IT.kunci, task: { zh: '门店任务', id: 'Tugas toko' }, ca: { zh: '检核整改', id: 'Perbaikan' } };
+function vRec() {
+  var R = S.rc || {}, M = R.m, zh = L === 'zh', h = '<div class="page"><button class="back" onclick="go(\'saya\')">' + t('back') + '</button><h2 style="margin:4px 0 10px">' + zi('我的记录', 'Riwayat saya') + '</h2>';
+  if (!M) return h + '<div class="card" style="text-align:center;opacity:.5">' + t('loading') + '</div></div>';
+  var ym = M.ym, y = +ym.slice(0, 4), m = +ym.slice(5, 7);
+  h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><select class="in" style="width:auto;margin:0;border:1.5px solid #141414;border-radius:99px;padding:8px 14px;font-weight:700;background:#FFFFFF" onchange="S.rc.sel=null;S.rc.day=null;recLoad(this.value)">' + (M.months || [ym]).map(function (x) { return '<option value="' + x + '"' + (x === ym ? ' selected' : '') + '>' + (zh ? x.slice(0, 4) + ' 年 ' + (+x.slice(5)) + ' 月' : MON_ID[+x.slice(5) - 1] + ' ' + x.slice(0, 4)) + '</option>'; }).join('') + '</select><span style="font-size:12px;color:#5E636A">' + zi('点日期看当天', 'Ketuk tanggal untuk lihat') + '</span></div>';
+  h += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">' + [[zi('本月已上班', 'Sudah masuk'), M.stats.in], [itShort('cek'), M.stats.cek], [itShort('survey'), M.stats.survey]].map(function (x) { return '<div class="card" style="margin:0;padding:10px;text-align:center"><div style="font-size:11px;color:#5E636A">' + x[0] + '</div><b style="font-size:20px">' + x[1] + '</b> <span style="font-size:11px;color:#5E636A">' + zi('天', 'hari') + '</span></div>'; }).join('') + '</div>';
+  var first = new Date(Date.UTC(y, m - 1, 1)), lead = (first.getUTCDay() + 6) % 7, dim = new Date(Date.UTC(y, m, 0)).getUTCDate(), prevDim = new Date(Date.UTC(y, m - 1, 0)).getUTCDate(), inSet = {}; (M.inDays || []).forEach(function (d) { inSet[d] = 1; });
+  var wk = zh ? ['一', '二', '三', '四', '五', '六', '日'] : ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'], cells = [];
+  for (var i = 0; i < lead; i++) cells.push('<div style="padding:8px 0;color:#ccc">' + (prevDim - lead + 1 + i) + '</div>');
+  for (var d = 1; d <= dim; d++) { var ds = ym + '-' + ('0' + d).slice(-2), on = inSet[ds], fut = ds > M.today, td = ds === M.today, sel = R.sel === ds;
+    cells.push('<div onclick="' + (fut ? '' : 'recDayLoad(\'' + ds + '\')') + '" style="padding:8px 0;border-radius:8px;cursor:' + (fut ? 'default' : 'pointer') + ';' + (sel ? 'background:#141414;color:#FDCD17;font-weight:800;' : on ? 'background:#E3F3E6;color:#1E8E3E;font-weight:700;' : fut ? 'color:#8A8F96;' : 'background:#FFFFFF;box-shadow:inset 0 0 0 1px #DADCE0;') + (td && !sel ? 'box-shadow:inset 0 0 0 2px #141414;' : '') + '">' + d + '</div>'); }
+  var tail = (7 - cells.length % 7) % 7; for (var j = 1; j <= tail; j++) cells.push('<div style="padding:8px 0;color:#ccc">' + j + '</div>');
+  h += '<div class="card"><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:13px">' + wk.map(function (w) { return '<div style="font-size:11px;color:#5E636A">' + w + '</div>'; }).join('') + cells.join('') + '</div>' +
+    '<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#5E636A;margin-top:10px"><span><i style="display:inline-block;width:10px;height:10px;background:#e6f4ea;border-radius:3px"></i> ' + zi('已上班（GreatDay 有上班打卡）', 'Sudah masuk (ada absen masuk di GreatDay)') + '</span><span><i style="display:inline-block;width:10px;height:10px;background:#fff;border:1px solid #ddd;border-radius:3px"></i> ' + zi('没有上班打卡', 'Tidak ada absen masuk') + '</span><span><i style="display:inline-block;width:10px;height:10px;box-shadow:inset 0 0 0 2px #141414;border-radius:3px"></i> ' + zi('今天', 'Hari ini') + '</span></div></div>';
+  if (R.sel) {
+    var D = R.day;
+    h += '<div style="font-weight:800;margin:12px 2px 6px">' + dayLong(R.sel) + '</div>';
+    if (!D) return h + '<div class="card" style="text-align:center;opacity:.5">' + t('loading') + '</div></div>';
+    h += gdBox(D.gd, '', zi('考勤来自 GreatDay', 'Absen dari GreatDay'));
+    h += '<div style="font-weight:700;margin:12px 2px 6px">' + zi('我在 LK Toko 做的', 'Yang saya kerjakan di LK Toko') + '</div><div class="card" style="padding:0;overflow:hidden">' + (D.list.length ? D.list.map(function (x) {
+      var nm = (RK[x.k] ? (zh ? RK[x.k].zh : RK[x.k].id) : x.k) + (x.title ? ' · ' + esc(x.title) : '') + (x.k === 'report' && x.cannot ? zi('（填不了）', ' (tidak bisa isi)') : '');
+      return '<div style="padding:12px 14px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + nm + (x.support ? ' <span style="font-size:11px;background:#e8f0fe;color:#1a56b8;border-radius:6px;padding:1px 6px">' + zi('支援', 'Bantuan') + '</span>' : '') + '</b><span style="color:#5E636A">' + esc(x.time) + '</span></div>' + (x.store ? '<div style="font-size:12px;color:#5E636A">' + esc(x.store) + '</div>' : '') +
+        ((x.photos || []).length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + x.photos.map(function (p) { return '<img src="' + esc(p) + '" onclick="recBig(this.src)" style="width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:zoom-in">'; }).join('') + '</div>' : '') + '</div>';
+    }).join('') : '<div style="padding:14px;color:#5E636A">' + zi('这天在 LK Toko 没有记录', 'Tidak ada catatan di LK Toko') + '</div>') + '</div><div style="font-size:12px;color:#5E636A;margin:6px 2px">' + zi('照片保留近 7 天，点开看大图', 'Foto disimpan 7 hari terakhir, ketuk untuk lihat besar') + '</div>';
+  }
+  return h + '</div>';
+}
+function recBig(src) { var d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#000;z-index:99;display:flex;align-items:center;justify-content:center'; d.innerHTML = '<img src="' + src + '" style="max-width:100%;max-height:100%">'; d.onclick = function () { d.remove(); }; document.body.appendChild(d); }
+// ---------- 我的：我的记录（新）/ 我的门店 / 我的备用金 / 帮助；不放通知、不放我的销售（以后再加回） ----------
+function sayaRows(H) {
+  var ss = H && H.stores ? H.stores : [], P = S.pc, zh = L === 'zh';
+  var stSub = ss.length > 1 ? t('nStores')(ss.length) + ' · ' + t('stInfo') : ss.length ? esc(ss[0].name) : '—';
+  var pcHas = P && P.has, pcSub = !P ? '…' : pcHas ? t('pcBal') + ' ' + (P.bal < 0 ? '-' : '') + money(Math.abs(P.bal)) : t('pcNone');
+  var nd = (H && H.inDays) || 0;
+  var off = function (ic, title, sub) { return '<div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line)"><div style="width:44px;height:44px;border-radius:12px;background:#efeee9;color:#aaa;display:flex;align-items:center;justify-content:center"><span style="width:22px;height:22px;display:block">' + ic + '</span></div><div><div style="font-weight:700;color:#999">' + title + '</div><div style="font-size:13px;color:#aaa">' + sub + '</div></div></div>'; };
+  return '<div class="card" style="padding:0;overflow:hidden;margin-top:14px">' +
+    entryRow(IC.cal, zi('我的记录', 'Riwayat saya') + ' <span style="font-size:11px;background:#FDCD17;border-radius:6px;padding:1px 6px;font-weight:700">' + zi('新', 'Baru') + '</span>', zi('本月已上班 ' + nd + ' 天 · 点击查看考勤和工作记录', 'Bulan ini sudah masuk ' + nd + ' hari · Ketuk untuk lihat absen & riwayat kerja'), 'rec') +
+    entryRow(IC.shop, t('myStores'), stSub, 'mystore') +
+    (pcHas ? entryRow(IC.wallet, t('pcT'), pcSub, 'mypc') : off(IC.wallet, t('pcT'), pcSub)) +
+    entryRow('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 014.6 1.3c0 1.7-2.1 2.2-2.1 3.7"/><path d="M12 17.5h.01"/></svg>', zi('帮助', 'Bantuan'), zi('怎么开定位、怎么加到手机桌面', 'Cara aktifkan lokasi & tambah ke layar utama'), 'fn:geoHelp()', true) + '</div>';
+}
+
 function go(v) {
   S.view = v;
-  if (v === 'absen') { S.ckStore = null; S.ckH = null; S.photo = null; var ok = (S.home.opts || []).filter(function (o) { return o.ok; }); S.shift = S.home.shift ? S.home.shift.code : (ok.length === 1 ? ok[0].code : null); }
   // 2026-11-22 新流程：每一步进来时准备数据（上班检查保留进行中的内容，去报修再回来接着做）
   if (v === 'cek') ckEnter();
+  if (v === 'kunci') kcEnter();
   if (v === 'survey') { S.sv = null; svEnter(); }
   if (v === 'report') { S.ri = null; S.rp = null; S.rpCan = null; rpEnter(); }
-  if (v === 'pulang') poEnter();
-  if (v === 'early') S.er = null;
-  if (v === 'gshift') S.gs = null;
   if (v === 'sales') { S.ssYm = null; S.ssPick = 0; S.ssDay = null; }
   S.stOpen = false;
-  if (v === 'rec') { S.calSel = null; S.calYm = null; calLoad(null); }
+  if (v === 'rec') { S.rc = {}; recLoad(null); }
   if (v === 'saya' && S.sess) { var pk = 'tk_pc_' + (S.sess.user.nick || '').toLowerCase(); try { S.pc = S.pc || JSON.parse(localStorage.getItem(pk) || 'null'); } catch (e) {} api('myPetty', [S.sess.token]).then(function (r) { S.pc = r; try { localStorage.setItem(pk, JSON.stringify(r)); } catch (e) {} if (S.view === 'saya') render(); }).catch(function () {}); }
   if (v === 'poin') { S.pYm = null; S.pDet = null; S.pPick = 0; S.pRules = 0; if (!S.pn) { try { S.pn = JSON.parse(localStorage.getItem(pnKey()) || 'null'); } catch (e) {} } if (S.pn && S.pn.detail) S.pDet = S.pn.detail; loadPoin(); }
   // 先拿定位，拍照时水印就有 GPS。要放在上面准备好页面数据之后：刚提交过一步时手机里的定位还新鲜，getGeo 会马上回调重画页面，
   // 放在前面会用上一步留下的空数据画页面而出错，按钮就点不动（2026-11-22 修）
-  if (v === 'absen' || v === 'cek' || v === 'pulang' || v === 'report') { if (!geoOk()) S.geoBusy = 1; geoAsk(function () { S.geoBusy = 0; if (S.view === v) render(); }); }
+  if (v === 'cek' || v === 'kunci') { if (!geoOk()) S.geoBusy = 1; geoAsk(function () { S.geoBusy = 0; if (S.view === v) render(); }); }
   render(); window.scrollTo(0, 0); if (v === 'home') loadHome();
 }
 // 上班打卡：班次自动选好，可以改 → 自拍 → 提交；时间以服务器为准
@@ -659,34 +885,7 @@ function pickSt(id) {
   if (S.home && (!S.home.store || S.home.store.id !== id)) { S.swLoading = 1; S.home.store = (S.home.stores.filter(function (x) { return x.id === id; })[0]) || S.home.store; }
   render(); loadHome();
 }
-function ckMulti() { return S.home.stores && S.home.stores.length > 1; }
-function ckPick(id) { S.ckStore = id; S.ckH = null; S.shift = null; render(); api('home', [S.sess.token, id]).then(function (r) { if (S.ckStore !== id) return; S.ckH = r; var ok = (r.opts || []).filter(function (o) { return o.ok; }); S.shift = ok.length === 1 ? ok[0].code : null; render(); }).catch(function () { toast(t('err')); }); }
-function vAbsen() {
-  var M = ckMulti(), C = M ? S.ckH : S.home, sh = C ? C.store.shifts : [], back = '<div class="page"><button class="back" onclick="go(\'home\')">' + t('back') + '</button><h2>' + t('absenT') + '</h2>';
-  var pickH = M ? '<label class="f">' + t('storePick') + '</label><div style="display:flex;flex-direction:column;gap:8px;margin-bottom:6px">' + S.home.stores.slice().sort(function (a, b) { return (b.id === S.home.store.id) - (a.id === S.home.store.id); }).map(function (s) { var on = S.ckStore === s.id; return '<button onclick="ckPick(\'' + s.id + '\')" style="text-align:left;padding:14px 16px;border-radius:12px;font-size:15px;font-weight:700;border:2px solid ' + (on ? '#000;background:#000;color:#FDCD17' : '#e6e4df;background:#fff;color:#000') + '">' + (on ? '✓ ' : '') + esc(s.name) + '</button>'; }).join('') + '</div>' : '';
-  if (M && !S.ckStore) return back + geoStat() + pickH + '</div>';
-  if (M && !C) return back + pickH + '<div class="card" style="margin:10px 0">…</div></div>';
-  var stName = C.store.name;
-  return back + pickH +
-    (!sh.length ? '' : '<label class="f">' + t('shift') + '</label><div class="seg">' + (C.opts || sh).map(function (s) { var dis = s.ok === false; return '<button ' + (dis ? 'disabled style="opacity:.4" ' : '') + 'class="' + (S.shift === s.code ? 'on' : '') + '" onclick="S.shift=\'' + s.code + '\';render()">' + shiftLbl(s) + '' + '</button>'; }).join('') + '</div>') +
-    geoStat() + '<label class="photo" for="cam">' + (S.photo ? '<img src="' + S.photo + '">' : t('selfie')) + '</label>' +
-    '<input id="cam" type="file" accept="image/*" capture="user" data-step="absen" data-hint="' + esc(wmLabel()) + '" style="display:none" onchange="pick(this)">' +
-    '<button class="btn" onclick="sendAbsen()"' + (S.photo ? '' : ' disabled') + '>' + (M ? t('sendAt')(esc(stName)) : t('send')) + '</button>' +
-    (S.photo ? '<button class="btn ghost" onclick="document.getElementById(\'cam\').click()">' + t('retake') + '</button>' : '') + '</div>';
-}
 function pick(inp, to) { var f = inp.files && inp.files[0]; if (!f) return; phBusy(); var v0 = S.view; compress(f, to).then(function (d) { phDone(); if (S.view !== v0) return phLate('pick.' + to); S.photo = d; render(); }).catch(function () { phDone(); toast(t('err')); }); }
-function sendAbsen() {
-  var C = ckMulti() ? S.ckH : S.home; if (!C) return toast(t('pickStore'));
-  if (!S.shift && (C.opts || []).length > 1) return toast(t('pickFirst'));
-  if (!S.photo) return toast(t('needPhoto'));
-  if (!geoOk()) return needGeo(sendAbsen);
-  busy(t('upl'));
-  var day = (C.local && C.local.date) || today2();
-  api('uploadPhoto', [S.sess.token, 'absen_' + S.sess.user.nick + '_' + Date.now() + '.jpg', 'image/jpeg', S.photo.split(',')[1], { step: 'absen', store: C.store.id, date: day, n: 1 }], 3)
-    .then(function (u) { if (!u || !u.ok) throw new Error('UP'); busy(t('sending')); return api('checkIn', [S.sess.token, { storeId: C.store.id, shift: S.shift, photo: u.id, geo: geoArg() }], 2); })
-    .then(function (r) { busy(); if (!r.ok && r.err === 'NO_GEO') { S.geo = null; return geoFail(sendAbsen); } if (!r.ok) return toast(r.err === 'PICK_SHIFT' ? t('pickFirst') : r.err === 'SHIFT_NOT_OPEN' ? t('notOpen') : r.err === 'ALREADY_IN' ? t('already')(r.store || '') : t('err')); S.selSt = null; try { localStorage.setItem(prefKey(), C.store.id); } catch (e) {} S.photo = null; afterStep(t('got'), r.time); })
-    .catch(function () { busy(); toast(t('err')); });
-}
 function taskRsnZh(r) { // 任务项积分（11/29 #63）的原因在后台是印尼文，中文界面换成中文
   var m = /^Cek Awal Shift selesai (\d+) mnt setelah absen masuk$/.exec(r || ''); if (m) return '上班检查（打卡后 ' + m[1] + ' 分钟交完）';
   if (r === 'Laporan Akhir Shift terkirim') return '下班问卷（已提交）'; if (r === 'Laporan Penutupan Harian terkirim') return '营业日报（已提交）';
@@ -903,16 +1102,6 @@ function slHero(o, R) {
   if (cur) h += ssToday(o, R);
   return h;
 }
-// 首页卡片：本月达成 + 领先/落后 + 剩余每天要卖；点进去看完整页面
-function salesCard(H) {
-  if (!H || !H.store) return '';
-  var R = S.ss && S.ss[H.store.id + '_cur'], zh = L === 'zh';
-  if (!R) return '<div class="card"><h3>' + t('ssT') + '</h3><div style="opacity:.35;font-size:24px;font-weight:800">–</div></div>';
-  var o = slCalc(R), c = achCol(o.proj);
-  var body = ssSay(o, R) + (o.t > 0 ? slBar(o.ach, c, R.e / R.dim) + '<div class="small muted">' + jt(o.a) + ' / ' + jt(o.t) + ' · ' + (zh ? '完成 ' : 'tercapai ') + pc1(o.ach) + '</div>' + ssToday(o, R)
-    : '<div class="small muted">' + (zh ? '本月累计 ' : 'Total bulan ini ') + '<b style="color:#000">' + jt(o.a) + '</b></div>');
-  return '<div class="card" style="cursor:pointer" onclick="go(\'sales\')"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><h3 style="margin:0">' + t('ssT') + '</h3><span style="font-size:12px;color:var(--g)">' + t('ssAsOf')(mdShort(R.asOf)) + ' ›</span></div>' + body + '</div>';
-}
 function slChart(R) {
   var zh = L === 'zh', cur = R.m === 'cur', n = R.dim, o = slCalc(R), line = cur ? (o.need > 0 ? o.need : null) : (o.t > 0 ? o.t / n : null), dd = R;
   var mx = 1; dd.days.concat(dd.prevDays).forEach(function (v) { if (v && v[0] > mx) mx = v[0]; }); if (line && line * 1.1 > mx) mx = line * 1.1;
@@ -996,11 +1185,6 @@ function tkOtRow(x, done, last) {
 }
 /** 门店要动手的任务（初始登记在审批中的不算，等主管批） */
 function tkNeed() { return ((S.tkp && S.tkp.todo) || []).filter(function (x) { return !(x.kind === 'ot_init' && x.otSt === 'pending'); }); }
-function tkTodoCard() {
-  tkPeek(); var td = tkNeed(); if (!td.length) return '';
-  var first = td.slice().sort(function (a, b) { return a.due < b.due ? -1 : 1; })[0], late = td.filter(function (x) { return x.late; }).length;
-  return '<div class="card" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;border:2px solid var(--y)" onclick="S.tkTab=0;go(\'tugas\')"><div><b>' + zi('门店任务：还有 ' + td.length + ' 条没交', 'Tugas toko: ' + td.length + ' belum dikirim') + '</b><div style="font-size:13px;color:var(--g);margin-top:2px">' + (late ? '<span style="color:var(--r);font-weight:700">' + zi(late + ' 条已过截止', late + ' lewat batas') + '</span> · ' : zi('最早 ', 'Paling awal ') + tkDue(first.due) + ' · ') + zi('按时交 +3 分', 'tepat waktu +3 poin') + '</div></div><span style="font-size:22px">›</span></div>';
-}
 function tkOpen(id, store) { S.tk = { id: id, store: store, photos: [], ans: {}, d: null }; go('tugasx'); window.scrollTo(0, 0); xApi('task.', 'get', [id, store]).then(function (r) { if (!S.tk || S.tk.id !== id) return; S.tk.d = r; render(); }).catch(function (e) { if (S.tk) S.tk.err = e.message; render(); }); }
 function tkPick(inp) {
   var f = inp.files && inp.files[0], K = S.tk; if (!f || !K || !K.d) return; var mx = K.d.task.photoMax;
@@ -1054,12 +1238,6 @@ function caSection(done) {
   var n = done ? 0 : caAct().length;
   return '<div style="display:flex;justify-content:space-between;align-items:baseline;padding:6px 18px 0"><b style="font-size:15px">' + zi('检核整改', 'Perbaikan Hasil Cek') + (n ? ' · ' + zi(n + ' 条要处理', n + ' perlu dikerjakan') : '') + '</b><span style="font-size:12px;color:var(--g)">' + zi('检核发现的问题', 'Temuan saat cek toko') + '</span></div>'
     + '<div class="card" style="padding:0">' + l.map(function (x, i) { return caRow(x, i === l.length - 1); }).join('') + '</div>';
-}
-function caTodoCard() {
-  caPeek(); var a = caAct(); if (!a.length) return '';
-  var late = a.filter(function (x) { return x.late; }).length, back = a.filter(function (x) { return x.st === 'back'; }).length, first = a.slice().sort(function (p, q) { return p.due < q.due ? -1 : 1; })[0];
-  return '<div class="card" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;border:2px solid #141414" onclick="S.tkTab=0;go(\'tugas\')"><div><b>' + zi('检核整改：' + a.length + ' 条要处理', 'Perbaikan Hasil Cek: ' + a.length + ' perlu dikerjakan') + '</b><div style="font-size:13px;color:var(--g);margin-top:2px">'
-    + (late ? '<span style="color:var(--r);font-weight:700">' + zi(late + ' 条已逾期', late + ' terlambat') + '</span>' : back ? '<b>' + zi(back + ' 条被退回', back + ' dikembalikan') + '</b>' : first.left === 0 ? '<span style="color:var(--r);font-weight:700">' + zi('今天截止', 'Batas hari ini') + '</span>' : zi('最早 ' + caD(first.due) + ' 截止', 'Paling awal ' + caD(first.due))) + zi(' · 按时 +2 分', ' · tepat waktu +2 poin') + '</div></div><span style="font-size:22px">›</span></div>';
 }
 function caOpen(id) { S.ca = { id: id, photos: [], note: '', ext: 0, ex: { reason: '', note: '', due: '', photo: null }, d: null }; go('cax'); window.scrollTo(0, 0); caLoad(); }
 function caLoad() { var id = S.ca && S.ca.id; xApi('ca.', 'get', [id]).then(function (r) { if (!S.ca || S.ca.id !== id) return; S.ca.d = r; S.ca.err = null; render(); }).catch(function (e) { if (S.ca) S.ca.err = e.message; render(); }); }
@@ -1157,23 +1335,6 @@ function vTugasX() {
 }
 function entryRow(ic, title, sub, go_, last) {
   return '<div' + (go_ ? ' onclick="' + (go_.indexOf('fn:') === 0 ? go_.slice(3) : 'go(\'' + go_ + '\')') + '"' : '') + ' style="display:flex;align-items:center;gap:14px;padding:14px 16px;' + (go_ ? 'cursor:pointer;' : '') + (last ? '' : 'border-bottom:1px solid var(--line)') + '"><div style="width:44px;height:44px;border-radius:12px;background:var(--y);display:flex;align-items:center;justify-content:center;flex:none"><span style="width:24px;height:24px;display:block">' + ic + '</span></div><div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:700">' + title + '</div><div style="font-size:13px;color:var(--g);margin-top:2px">' + sub + '</div></div><div style="font-size:22px;color:' + (go_ ? 'var(--g)' : 'transparent') + '">›</div></div>';
-}
-function sayaRows(H) {
-  var ss = H && H.stores ? H.stores : [], P = S.pc, zh = L === 'zh';
-  var stSub = ss.length > 1 ? t('nStores')(ss.length) + ' · ' + t('stInfo') : ss.length ? (function (x) { var sh = x.shifts || []; return esc(x.name) + (sh.length ? ' · ' + t('hours') + ' ' + sh.map(function (z) { return z.start; }).sort()[0] + '–' + sh.map(function (z) { return z.end; }).sort().slice(-1)[0] : ''); })(ss[0]) : '';
-  var pcHas = P && P.has, pcSub = !P ? '…' : pcHas ? t('pcBal') + ' ' + (P.bal < 0 ? '-' : '') + money(Math.abs(P.bal)) : t('pcNone');
-  var nNew = nList(H).filter(function (x) { return !x.read && !x.ended; }).length;
-  var BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>';
-  var PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
-  // 2026-11-20 Victory 定：一组，通知在最上、帮助在最下；能用的有颜色，还没有 / 还没上线的变灰
-  var off = function (ic, title, sub, last) { return '<div style="display:flex;align-items:center;gap:14px;padding:14px 16px;' + (last ? '' : 'border-bottom:1px solid var(--line)') + '"><div style="width:44px;height:44px;border-radius:12px;background:#efeee9;color:#aaa;display:flex;align-items:center;justify-content:center;flex:none"><span style="width:24px;height:24px;display:block">' + ic + '</span></div><div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:700;color:#9a9a9a">' + title + '</div><div style="font-size:13px;color:#b0b0b0;margin-top:2px">' + sub + '</div></div></div>'; };
-  return '<div class="card" style="padding:0;overflow:hidden;margin-top:14px">' +
-    entryRow(BELL, zh ? '通知' : 'Pemberitahuan', nNew ? '<span style="color:#b3261e;font-weight:700">' + (zh ? nNew + ' 条没看' : nNew + ' belum dibaca') + '</span>' : (zh ? '没有新通知' : 'Tidak ada yang baru'), 'notices') +
-    entryRow(IC.cal, t('records'), t('attSub')((H && H.att) || { days: 0 }) + '<br>' + (zh ? '点日期看当天明细和照片（近 7 天）' : 'Ketuk tanggal untuk lihat detail & foto (7 hari terakhir)'), 'rec') +
-    entryRow(IC.shop, t('myStores'), stSub, 'mystore') +
-    (pcHas ? entryRow(IC.wallet, t('pcT'), pcSub, 'mypc') : off(IC.wallet, t('pcT'), pcSub)) +
-    off(IC.chart, t('msT'), t('msSoon')) +
-    entryRow(PIN, zh ? '帮助 · 怎么打开定位' : 'Bantuan · Cara menyalakan lokasi', zh ? '打卡需要定位，安卓和 iPhone 的设置步骤' : 'Absen butuh lokasi · langkah Android & iPhone', 'fn:geoHelp()', true) + '</div>';
 }
 
 // ---------- 本店货品（2026-11-21，决策记录 D625–D637）：看这一轮补货单、写备注；货到了确认收货或拒收（只能拒一次）----------
@@ -1444,11 +1605,6 @@ function scGo(tab) { S.scTab = tab || 0; S.scCat = ''; S.scSeg = 0; go('school')
 // 首页和「任务」用的必学待办：每 10 分钟最多查一次
 function scPeek() { var P = S.scp; if (!S.sess || (P && Date.now() - P.at < 600000)) return; S.scp = { at: Date.now(), todo: P && P.todo, done: P && P.done }; xApi(SC_API, 'todo', []).then(function (r) { S.scp = { at: Date.now(), todo: r.todo, done: r.done }; if (S.view === 'home' || S.view === 'tugas') render(); }).catch(function () {}); }
 function scDue(d) { return d ? zi(String(d).slice(5).replace('-', '/') + ' 截止', 'batas ' + String(d).slice(8) + '/' + String(d).slice(5, 7)) : ''; }
-function scTodoCard() {
-  scPeek(); var td = (S.scp && S.scp.todo) || []; if (!td.length) return '';
-  var first = td.filter(function (x) { return x.due; }).sort(function (a, b) { return a.due < b.due ? -1 : 1; })[0];
-  return '<div class="card" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;border:2px solid var(--y)" onclick="scGo(0)"><div><b>' + zi('LK School：还有 ' + td.length + ' 份必学没完成', 'LK School: ' + td.length + ' materi wajib belum selesai') + '</b><div style="font-size:13px;color:var(--g);margin-top:2px">' + (first ? zi('最早 ', 'Paling awal ') + scDue(first.due) + ' · ' : '') + zi('学完考过才算完成', 'Selesai jika lulus ujian') + '</div></div><span style="font-size:22px">›</span></div>';
-}
 function scTabs() { return '<div style="display:flex;background:#fff;border-bottom:1px solid var(--line);margin:0 0 12px">' + [zi('学习', 'Belajar'), zi('考试', 'Ujian'), zi('我的记录', 'Riwayat')].map(function (n, k) { var on = (S.scTab || 0) === k; return '<button onclick="S.scTab=' + k + ';render()" style="flex:1;border:0;background:none;padding:12px 0;font-size:15px;font-weight:' + (on ? 800 : 400) + ';border-bottom:3px solid ' + (on ? 'var(--y)' : 'transparent') + ';color:' + (on ? '#000' : 'var(--g)') + '">' + n + '</button>'; }).join('') + '</div>'; }
 function scMatCard(m) {
   var st = m.passed ? [zi('已通过', 'Lulus'), '#e6f4ea'] : m.exam_id && m.viewed ? [zi('已学待考', 'Sudah dibaca, belum ujian'), '#fff8d6'] : m.viewed ? [zi('已学', 'Sudah dibaca'), '#e6f4ea'] : [zi('未学', 'Belum'), '#eee'];
@@ -1521,7 +1677,7 @@ function scSubmit() {
   if (!confirm(zi('确定交卷？', 'Yakin kirim jawaban?'))) return;
   busy('…'); xApi(SC_API, 'submit', [X.d.id, X.ans, X.d.started]).then(function (r) { busy(); X.res = r; S.scp = null; S.scr = null; xApi(SC_API, 'boot', []).then(function (b) { S.sc = b; S.scp = { at: Date.now(), todo: b.todo, done: b.done }; }).catch(function () {}); render(); window.scrollTo(0, 0); }).catch(function (e) { busy(); xErr(e); });
 }
-var XV = { lapor: vLapor, lpForm: vLpForm, lpRec: vLpRec, lpDet: vLpDet, school: vSchool, scMat: vScMat, scExam: vScExam };
+var XV = Object.assign(window.XV || {}, { lapor: vLapor, lpForm: vLpForm, lpRec: vLpRec, lpDet: vLpDet, school: vSchool, scMat: vScMat, scExam: vScExam });   // 前面已经挂上的页面（#132 今天四项等）保留
 
 function vMyStore() {
   var H = S.home;
@@ -1710,16 +1866,13 @@ function fmtN(v) { return n0(v).toLocaleString('en-US'); }
 function dmy(d) { var p = String(d || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : d; }
 function zl(arr, arrZh, v) { var i = arr.indexOf(v); return L === 'zh' && i >= 0 ? arrZh[i] : v; }
 function inAppBar() { return a2hsEnv() === 'inapp' ? '<div class="alert" style="margin:0 0 10px">' + t('inApp') + '</div>' : ''; }
-function flow() { return (S.home && S.home.flow) || null; }
-function stepName(k) { return t('stepN')[k] || k; }
-function nextGoV(k) { return { absen: 'absen', cek: 'cek', survey: 'survey', report: 'report', pulang: 'pulang', work: 'home', done: 'home' }[k] || 'home'; }
-function today2() { return (S.home && S.home.local && S.home.local.date) || todayStr(); }
+function today2() { return (S.home && S.home.today && S.home.today.date) || (S.home && S.home.local && S.home.local.date) || todayStr(); }
 function pageTop(title, back) { return '<div class="page"><button class="back" onclick="' + (back || "go('home')") + '">' + t('back') + '</button><h2>' + title + '</h2>' + inAppBar(); }
 function errLine(m) { return m ? '<div style="color:var(--r);font-size:13px;margin-top:6px;font-weight:600">' + m + '</div>' : ''; }
 function segBtns(items, cur, fn) { return '<div class="seg" style="margin-top:8px">' + items.map(function (x) { return '<button class="' + (cur === x[0] ? 'on' : '') + '" onclick="' + oc(fn, x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>'; }
 
 // ---------- 草稿：只存文字和已上传照片的编号，不存照片本身 ----------
-function dKey(kind) { var H = S.home || {}; return 'tk_d_' + kind + '_' + ((S.sess && S.sess.user.nick) || '').toLowerCase() + '_' + ((H.store && H.store.id) || '') + '_' + today2(); }
+function dKey(kind) { return 'tk_d_' + kind + '_' + ((S.sess && S.sess.user.nick) || '').toLowerCase() + '_' + aSid() + '_' + today2(); }   // 草稿按「这一项确认的门店」分开存（#132）
 function dSave(kind, obj) { try { localStorage.setItem(dKey(kind), JSON.stringify(obj, function (k, v) { return k === 'd' ? undefined : v; })); } catch (e) {} }
 function dLoad(kind) { try { return JSON.parse(localStorage.getItem(dKey(kind)) || 'null'); } catch (e) { return null; } }
 function dDel(kind) { try { localStorage.removeItem(dKey(kind)); } catch (e) {} }
@@ -1729,7 +1882,7 @@ function dDel(kind) { try { localStorage.removeItem(dKey(kind)); } catch (e) {} 
 // ---------- 照片：拍完马上上传（长边 1280），显示进度，失败可重试 ----------
 // slot = { id: 已上传编号, url: 显示用, st: 'up' | 'ok' | 'err', d: 本机照片（不进草稿）}
 S.ph = S.ph || {};
-function phOwner(key) { var p = key.split('.'); return p[0] === 'cek' ? S.ck : p[0] === 'rp' ? S.rp : S.po2; }
+function phOwner(key) { var p = key.split('.'); return p[0] === 'cek' ? S.ck : p[0] === 'rp' ? S.rp : p[0] === 'kc' ? S.kc : null; }
 function phList(key) { var o = phOwner(key); if (!o) return []; o.ph = o.ph || {}; return (o.ph[key] = o.ph[key] || []); }
 function phSaveOwner(key) { var k = key.split('.')[0]; if (k === 'cek') dSave('cek', S.ck); else if (k === 'rp') dSave('rp', S.rp); }
 function phUp(key, slot, meta) {
@@ -1742,7 +1895,7 @@ function phUp(key, slot, meta) {
 }
 function phMeta(key) { var p = key.split('.'), H = S.home || {}, o = phOwner(key); o.phN = o.phN || {}; var n = o.phN[key] = Math.min(9, (o.phN[key] || 0) + 1);
   var step = p[0] === 'cek' ? 'cek' : p[0] === 'rp' ? 'pos' : p[1] === 'lock' ? 'kunci' : 'pulang';
-  return { step: step, store: H.store && H.store.id, date: today2(), item: p[0] === 'cek' ? p[1] : '', n: n }; }
+  return { step: step, store: aSid(), date: today2(), item: p[0] === 'cek' ? p[1] : '', n: n }; }
 function phLabel(key) { var p = key.split('.'), zh = L === 'zh';
   if (p[0] === 'cek') return 'L:' + (zh ? '上班检查 · ' : 'Cek Awal Shift · ') + t('cekT')[p[1]];
   if (p[0] === 'rp') return 'shot'; return p[1] === 'lock' ? 'lock' : 'selfie'; }
@@ -1759,7 +1912,7 @@ function phPick(inp, key, max) {
 function phRetry(key, i) { var s = phList(key)[i]; if (!s || !s.d) return; phUp(key, s, phMeta(key)); }
 function phDel(key, i) { phList(key).splice(i, 1); phSaveOwner(key); render(); }
 function phIds(key) { return phList(key).filter(function (s) { return s.st === 'ok' && s.id; }).map(function (s) { return s.id; }); }
-function phAll() { var out = []; [S.ck, S.rp, S.po2].forEach(function (o) { if (o && o.ph) for (var k in o.ph) o.ph[k].forEach(function (s) { out.push(s); }); }); return out; }
+function phAll() { var out = []; [S.ck, S.rp, S.kc].forEach(function (o) { if (o && o.ph) for (var k in o.ph) o.ph[k].forEach(function (s) { out.push(s); }); }); return out; }
 function phStat(keys) { var a = [], up = 0, err = 0, old = 0; keys.forEach(function (k) { phList(k).forEach(function (s) { a.push(s); if (s.st === 'up') { up++; if (Date.now() - (s.at || 0) > 60000) old++; } if (s.st === 'err') err++; }); });
   return { n: a.length, ok: a.length - up - err, up: up, err: err, slow: old > 0 }; }
 function phBar(keys) { var s = phStat(keys); if (!s.up && !s.err) return '';
@@ -1782,59 +1935,6 @@ function phGrid(key, max, cap, hint) {
     (list.length < max ? '<label for="' + id + '" class="add" style="display:inline-block;margin-top:10px">' + (max > 1 ? t('addFoto')(list.length) : t('tapFoto')) + '</label>' : '') + inp;
 }
 
-// ---------- 首页：一个大按钮，由 home.flow 决定 ----------
-function nxCard(title, sub, btn, onc, opt) {
-  opt = opt || {};
-  return '<div class="next"' + (opt.color ? ' style="border-left:8px solid ' + opt.color + '"' : '') + '><div class="lbl">' + (opt.lbl || t('next')) + '</div><div class="t">' + title + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') +
-    (opt.extra || '') + (btn ? '<button class="btn' + (opt.red ? ' red' : '') + '" onclick="' + onc + '">' + btn + '</button>' : '') + (opt.links || '') + '</div>';
-}
-function lnks(arr) { return '<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px">' + arr.map(function (x) { return '<a href="#" style="color:var(--y);font-size:14px;font-weight:600" onclick="' + x[1] + ';return false">' + x[0] + ' ›</a>'; }).join('') + '</div>'; }
-function flowCard(H) {
-  var F = H.flow, u = S.sess.user;
-  if (!F) return '';
-  var dayLinks = [];
-  if (F.next !== 'done' && F.next !== 'absen') { dayLinks.push([t('earlyLink'), "go('early')"]); if ((H.store.shifts || []).length > 1) dayLinks.push([t('gsLink'), "go('gshift')"]); }
-  var rpLine = '';
-  if (F.report && !F.report.mine) rpLine = '<div class="s" style="margin-top:10px;color:#9be79b;cursor:pointer" onclick="go(\'report\')">' + (F.report.cannot ? t('rpCannotBy')(esc(firstName(F.report.name)), F.report.time) : t('rpBy')(esc(firstName(F.report.name)), F.report.time)) + '</div>';
-  if (F.next === 'absen') {
-    if (!H.shift) return nxCard(t('stepN').absen, ckMulti() ? t('pickSM') : t('pickS'), t('absenNow'), "go('absen')");
-    if (H.lateBy > 0) return '<div class="next late"><div class="lbl">' + t('next') + '</div><div class="t">' + t('lateT')(H.lateBy) + '</div><div class="s">' + t('lateS')() + '</div><button class="btn red" onclick="go(\'absen\')">' + t('absenNow') + '</button></div>';
-    return nxCard(t('stepN').absen + ' · Shift ' + H.shift.start + '–' + H.shift.end, '', t('absenNow'), "go('absen')");
-  }
-  if (F.next === 'cek') return nxCard(t('stepN').cek, t('cekHint'), t('cekGo'), "go('cek')", { links: lnks(dayLinks) });
-  if (F.next === 'work') return nxCard(t('workT2'), F.surveyOpenAt ? t('workS3')(F.surveyOpenAt) : '', '', '', { lbl: t('today'), links: lnks(dayLinks) });
-  if (F.next === 'survey') return nxCard(t('svCard'), t('svCardS'), t('svGo'), "go('survey')", { color: 'var(--y)', links: lnks(dayLinks) });
-  if (F.next === 'report') return nxCard(t('stepN').report, (!F.closer ? '<b style="color:var(--y)">' + t('stayClose') + '</b><br>' : '') + t('rpCardS'), t('rpGo'), "go('report')", { color: '#4a90e2', links: lnks(dayLinks) });
-  if (F.next === 'pulang') {
-    var ex = rpLine;
-    if (F.report && F.report.mine && F.reportOpen) ex += '<div class="s" style="margin-top:8px"><a href="#" style="color:var(--y)" onclick="go(\'report\');return false">' + t('rpEdit') + ' ›</a></div>';
-    if (F.survey) ex += '<div style="margin-top:12px;font-size:17px;font-weight:700;color:var(--y)">' + t('notYet') + '</div>';
-    var l2 = dayLinks.filter(function (x) { return x[1] !== "go('early')"; }); if (F.survey) l2.unshift([t('svAddL'), "go('survey')"]);
-    return nxCard(t('stepN').pulang, t('poCardS'), t('poGo'), "go('pulang')", { extra: ex, links: lnks(l2) });
-  }
-  if (F.next === 'missed') return '<div class="next late"><div class="lbl">' + t('today') + '</div><div class="t">' + t('missT') + '</div><div class="s">' + t('missS')(esc(F.end || '')) + '</div></div>';
-  // done
-  return '<div class="next" style="background:var(--okb);color:#000"><div class="lbl" style="color:var(--ok)">' + t('today') + '</div><div class="t">' + t('allDone') + '</div><div class="s" style="color:#3c4043">' + t('doneS')(F.done ? F.done.time : '') + '</div>' +
-    '<button class="btn" onclick="doneShare()">' + t('shareWa') + '</button></div>';
-}
-function flowSteps(H) {
-  var F = H.flow; if (!F) return '';
-  var cur = F.next === 'work' ? 'survey' : F.next;
-  var subs = { survey: t('svSub'), report: t('rpSub') };
-  var ic = { survey: '📝', report: '🧾' };
-  return '<div class="steps">' + F.steps.map(function (s, i) {
-    var cls = s.done ? 'ok' : (s.k === cur ? 'now' : '');
-    return '<div class="st ' + cls + '"><div class="dot"' + (s.k === 'report' && !s.done ? ' style="border-color:#4a90e2"' : '') + '>' + (s.done ? '✓' : (ic[s.k] || i + 1)) + '</div>' + stepName(s.k) +
-      (s.done ? '<span class="tm">' + esc(s.done) + '</span>' : subs[s.k] ? '<span class="tm">' + subs[s.k] + '</span>' : '') + '</div>';
-  }).join('') + '</div>';
-}
-function lastShareKey() { return 'tk_share_' + ((S.sess && S.sess.user.nick) || '').toLowerCase() + '_' + today2(); }
-function doneShare() {
-  var txt = null; try { txt = localStorage.getItem(lastShareKey()); } catch (e) {}
-  if (txt) return shareTxt(txt);
-  var H = S.home, F = H.flow, a = F && F.steps && F.steps[0];
-  shareTxt(briefText({ date: today2(), store: H.store.name, name: S.sess.user.fullName, in: a ? a.done : '', out: F && F.done ? F.done.time : '', survey: !!(F && F.survey) }));
-}
 // 2026-11-22 Victory 定：每一步提交完就在完成页转发到门店群，文字全发（按填写顺序，不概括），照片一起发。
 // 文字同时复制好：有的手机 WhatsApp 会把文字丢掉只发照片，员工在群里长按粘贴就行
 function copyTxt(text) { try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(function () {}); } catch (e) {} }
@@ -1919,13 +2019,6 @@ function shPrep(job) {
   job().then(function (files) { S.shMiss = files.filter(function (x) { return x === null; }).length; S.shFiles = files.filter(Boolean); }).catch(function () { S.shFiles = []; S.shMiss = -1; })
     .then(function () { S.shBusy = 0; if (S.shMiss) { try { LKCAM.log('photo_prep_fail', S.view, '', { miss: S.shMiss }); } catch (e) {} } if (S.view === 'res2') render(); });
 }
-function briefText(b, x) {
-  var a = ['ABSEN PULANG', 'Tanggal: ' + dmy(b.date), 'Toko: ' + b.store, 'Vaporista: ' + b.name, 'Masuk: ' + (b.in || '-') + ' · Pulang: ' + (b.out || '-'), 'Laporan Akhir Shift: ' + (b.survey ? 'sudah dikirim' : 'belum')];
-  x = x || {};
-  if (x.early && x.early.why) a.push('Pulang lebih awal: ' + x.early.why + (x.early.note ? ' – ' + x.early.note : '') + ' · Izin ke: ' + (x.early.none || !(x.early.izin || []).length ? 'belum' : x.early.izin.join(', ')));
-  if (x.last) a.push('Orang terakhir, toko sudah dikunci (foto kunci terlampir)');
-  return a.join('\n');
-}
 function cekLine(n, k, it) { if (it.na) return n + '. ' + TX.id.cekT[k] + ': TIDAK ADA DI TOKO INI' + (it.naNote ? ' – ' + it.naNote : ''); return n + '. ' + TX.id.cekT[k] + ': ' + (it.ok ? 'OK' : 'ADA MASALAH – ' + it.problem + ' (' + (it.fixed ? 'sudah diperbaiki' : 'belum bisa diperbaiki' + (it.laporId ? ', sudah lapor perbaikan' : '')) + ')'); }
 function cekText(r, items, cash) {
   var a = ['CEK AWAL SHIFT', 'Tanggal: ' + dmy(r.date), 'Toko: ' + r.store, 'Vaporista: ' + r.name, 'Jam hadir: ' + r.absen, 'Selesai cek: ' + r.time,
@@ -1953,12 +2046,8 @@ function afterStep(title, sub, share, job) {
   loadHome().then(fin, fin);
 }
 XV.res2 = function () {
-  var R = S.res2 || {}, F = flow() || {}, nx = F.next;
-  var nxt = nx && nx !== 'done' && nx !== 'work' ? '<div style="font-size:16px;margin:14px 0 4px">' + t('stepDone')('<b>' + stepName(nx === 'work' ? 'survey' : nx) + '</b>') + '</div>' : '';
-  if (nx === 'work') nxt = '<div style="font-size:16px;margin:14px 0 4px">' + t('stepDone')('<b>' + stepName('survey') + '</b>') + (F.surveyOpenAt ? '<br><small style="color:var(--g)">' + t('workS3')(F.surveyOpenAt) + '</small>' : '') + '</div>';
-  if (nx === 'pulang' && F.survey) nxt += '<div style="font-size:17px;font-weight:700;margin:8px 0">' + t('notYet') + '</div>';
-  var btn = nx && nx !== 'done' && nx !== 'work' ? '<button class="btn" onclick="go(\'' + nextGoV(nx) + '\')">' + stepName(nx) + '</button>' : '';
-  return '<div class="res"><div class="big"' + (nx === 'done' ? ' style="color:var(--ok)"' : '') + '>✓</div><div style="font-size:20px;font-weight:700">' + (R.title || '') + '</div>' + (R.sub ? '<div style="color:var(--g);margin-top:6px">' + R.sub + '</div>' : '') + nxt +
+  var R = S.res2 || {};   // #132：四项不分先后，做完只回「今天」，不再提示下一步
+  return '<div class="res"><div class="big" style="color:var(--ok)">✓</div><div style="font-size:20px;font-weight:700">' + (R.title || '') + '</div>' + (R.sub ? '<div style="color:var(--g);margin-top:6px">' + R.sub + '</div>' : '') +
     (R.share ? '<button class="btn" style="margin-top:18px"' + (S.shBusy ? ' disabled' : '') + ' onclick="shareTxt(S.res2.share, S.shFiles)">' + (S.shBusy ? t('shPrep') : '📤 ' + t('shareWa') + ((S.shFiles || []).length ? (L === 'zh' ? '（' + S.shFiles.length + ' 张照片）' : ' (' + S.shFiles.length + ' foto)') : '')) + '</button><div style="font-size:12px;color:var(--g);margin-top:6px">' + t('shHint') + '</div>' +
       (!S.shBusy && S.shMiss ? '<div style="font-size:13px;color:var(--r);font-weight:600;margin-top:6px">⚠ ' + (L === 'zh' ? (S.shMiss > 0 ? '有 ' + S.shMiss + ' 张照片没准备好，只能先发其他照片和文字。照片已经存在系统里，主管在 LK Hub 能看到。' : '照片没准备好，只能先发文字。照片已经存在系统里，主管在 LK Hub 能看到。')
         : (S.shMiss > 0 ? S.shMiss + ' foto gagal disiapkan, yang terkirim hanya foto lain + teks. Foto tetap tersimpan di sistem dan bisa dilihat atasan di LK Hub.' : 'Foto gagal disiapkan, hanya teks yang bisa dikirim. Foto tetap tersimpan di sistem dan bisa dilihat atasan di LK Hub.')) + '</div>' : '') : '') + btn.replace('class="btn"', R.share ? 'class="btn ghost"' : 'class="btn"') +
@@ -1975,7 +2064,7 @@ function ckEnter() {
     S.ck.ph = S.ck.ph || {}; for (var k in S.ck.ph) S.ck.ph[k] = S.ck.ph[k].filter(function (s) { return s.st === 'ok'; });
   }
   if (S.ci) return;
-  api('cekInfo', [S.sess.token, { storeId: S.home.store.id }]).then(function (r) { if (!r.ok) { toast(t('err')); return go('home'); } S.ci = r; if (r.done) { dDel('cek'); S.ck = null; S.ci = null; return go('home'); } if (S.view === 'cek') render(); })
+  api('cekInfo', [S.sess.token, { storeId: aSid() }]).then(function (r) { if (!r.ok) { toast(t('err')); return go('home'); } S.ci = r; if (r.done) { dDel('cek'); S.ck = null; S.ci = null; return go('home'); } if (S.view === 'cek') render(); })
     .catch(function () { S.ci = { ok: true, front: 'opened', cashAsk: null }; if (S.view === 'cek') render(); });
 }
 function ckScreens() { var a = []; if (S.ci && S.ci.cashAsk) a.push('cash'); CK_ITEMS.forEach(function (k) { a.push(k); }); a.push('rev'); return a; }
@@ -2005,7 +2094,7 @@ function ckLapor(k) {
   render();
 }
 XV.cek = function () {
-  var h = pageTop(t('stepN').cek);
+  var h = pageTop(t('stepN').cek) + stLine();
   if (!S.ck) ckEnter();
   if (!S.ci || !S.ck) return h + '<div class="card">' + t('loading') + '</div></div>';
   var sc = ckScreens(); if (S.ck.i >= sc.length) S.ck.i = sc.length - 1; var k = sc[S.ck.i], e = S.ck.err;
@@ -2056,7 +2145,7 @@ function ckSend() {
     return na ? { item: k, ok: true, na: true, naNote: it.naNote || '', photos: [] } : { item: k, ok: it.ok, problem: it.problem, fixed: it.fixed, laporId: it.laporId || '', photos: phIds('cek.' + k) }; });
   var cash = S.ci && S.ci.cashAsk && S.ck.cash ? { done: S.ck.cash.done, reason: S.ck.cash.reason || '' } : null;
   busy(t('sending'));
-  api('submitCek', [S.sess.token, { storeId: S.home.store.id, items: items, cash: cash, geo: geoArg(), startedAt: S.ck.startedAt }], 2).then(function (r) {
+  api('submitCek', [S.sess.token, { storeId: aSid(), items: items, cash: cash, geo: geoArg(), startedAt: S.ck.startedAt }], 2).then(function (r) {
     busy();
     if (!r.ok && r.err === 'NO_GEO') { S.geo = null; return geoFail(ckSend); }
     if (!r.ok && r.err === 'INCOMPLETE') { var k = (r.items || [])[0]; if (k === 'cash') return ckGo(0); if (k) { S.ck.err = ckItemErr(k) || t('min1'); return ckGo(sc.indexOf(k)); } }
@@ -2109,7 +2198,7 @@ function skuClear(list, i) { var r = S.sv.a[list][i]; r.product = ''; delete r.c
 function lblZ(x) { return L === 'zh' ? x[1] : x[0]; }
 function svNew2() { return { a: { lost: [], ask: [], quality: [], factors: [] }, bad: {}, startedAt: new Date().toISOString() }; }
 function svEnter() {
-  var F = flow() || {}; S.svApp = !!F.survey;
+  S.svApp = !!(S.act && S.act.item === 'survey' && S.act.mine);   // #132：这家店我今天已经交过 → 补充
   var d = dLoad(S.svApp ? 'svadd' : 'sv'); S.sv = d && d.a ? d : svNew2(); S.sv.bad = {}; skuLoad();
 }
 function svSave() { dSave(S.svApp ? 'svadd' : 'sv', S.sv); }
@@ -2152,9 +2241,9 @@ function factChips() {
 }
 XV.survey = function () {
   if (!S.sv) svEnter();
-  var a = S.sv.a, F = flow() || {};
+  var a = S.sv.a;
   if (S.svApp) {
-    return pageTop(t('svAddT')) + '<div class="guide">' + t('svAddS') + '</div>' +
+    return pageTop(t('svAddT')) + stLine() + '<div class="guide">' + t('svAddS') + '</div>' +
       qCard2(1, t('q1T'), t('q1H'), svLines('lost', true) + '<label class="f">' + t('n1L') + '</label>' + txa('n1', a.n1, t('ph1n'))) +
       qCard2(2, t('q2T2'), t('q2H2'), svLines('ask', false)) +
       qCard2(3, t('q3T2'), t('q3H2'), txa('n3', a.n3, t('ph2'))) +
@@ -2162,8 +2251,7 @@ XV.survey = function () {
       qCard2(5, t('q4T'), t('q4H'), svQual()) + qCard2(6, t('q6T'), t('q5H'), txa('n6', a.n6, t('ph5'))) +
       '<button class="btn" onclick="svSend()">' + t('svAdd') + '</button></div>';
   }
-  var early = F.next === 'work' || !!S.earlyGo;
-  var h = pageTop(t('stepN').survey) + '<div class="guide">' + t('svIntro') + '</div>' + (early && F.end ? '<div class="alert" style="margin:0 0 10px">' + t('svEarly')(F.end) + '</div>' : '');
+  var h = pageTop(t('stepN').survey) + stLine() + '<div class="guide">' + t('svIntro') + '</div>';
   var b1 = svYN2('q1') + (a.q1 === 'yes' ? svLines('lost', true) + '<label class="f">' + t('n1L') + '</label>' + txa('n1', a.n1, t('ph1n')) : '');
   var b2 = svYN2('q2') + (a.q2 === 'yes' ? svLines('ask', false) : '');
   var b3 = svYN2('q3') + (a.q3 === 'yes' ? '<label class="f">' + t('n2L') + '</label>' + txa('n3', a.n3, t('ph2')) : '');
@@ -2189,12 +2277,11 @@ function svSend() {
   }
   S.sv.bad = bad;
   if (Object.keys(bad).length) { render(); var el = document.getElementById(Object.keys(bad)[0]); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-  var F = flow() || {}, early = F.next === 'work' || !!S.earlyGo;
   busy(t('sending'));
-  api('submitSurvey', [S.sess.token, { storeId: S.home.store.id, early: early, append: S.svApp, a: a, startedAt: S.sv.startedAt }], 2).then(function (r) {
+  api('submitSurvey', [S.sess.token, { storeId: aSid(), early: false, append: S.svApp, a: a, startedAt: S.sv.startedAt }], 2).then(function (r) {
     busy();
-    if (!r.ok) return toast(r.err === 'NOT_OPEN' ? t('workS3')(F.surveyOpenAt || '') : r.err === 'EMPTY' ? t('svAddEmpty') : r.err === 'INCOMPLETE' ? t('svErr2') : t('err'));
-    dDel(S.svApp ? 'svadd' : 'sv'); var app = S.svApp; S.sv = null; S.earlyGo = 0;
+    if (!r.ok) return toast(r.err === 'EMPTY' ? t('svAddEmpty') : r.err === 'INCOMPLETE' ? t('svErr2') : t('err'));
+    dDel(S.svApp ? 'svadd' : 'sv'); var app = S.svApp; S.sv = null;
     afterStep(app ? t('svAddDone') : t('svDone'), r.time);
   }).catch(function () { busy(); toast(t('err')); });
 }
@@ -2203,7 +2290,7 @@ function svSend() {
 function rpNew() { return { i: 0, sales: {}, cust: {}, fans: {}, cash: {}, ph: {}, phN: {}, startedAt: new Date().toISOString() }; }
 function rpEnter() {
   S.ri = null; S.rp = null; S.rpCan = null;
-  api('reportInfo', [S.sess.token, { storeId: S.home.store.id }]).then(function (r) {
+  api('reportInfo', [S.sess.token, { storeId: aSid() }]).then(function (r) {
     if (!r.ok) { toast(r.err === 'NO_ABSEN' ? t('err') : t('err')); return go('home'); }
     S.ri = r;
     var d = dLoad('rp');
@@ -2257,9 +2344,9 @@ function rpView(V, title) {
     ((V.photos || []).length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + V.photos.map(function (u) { return '<img src="' + esc(u) + '" style="width:30%;border-radius:8px">'; }).join('') + '</div>' : '') + '</div>';
 }
 XV.report = function () {
-  var h = pageTop(t('stepN').report);
+  var h = pageTop(t('stepN').report) + stLine();
   if (!S.ri || !S.rp) return h + '<div class="card">' + t('loading') + '</div></div>';
-  var R = S.ri, F = flow() || {};
+  var R = S.ri;
   if (R.by) return h + '<div class="info" style="margin:0 0 10px">' + t('sendBy')(esc(R.by.name), R.by.time) + '</div>' + (R.view ? rpView(R.view) : '') + '<button class="btn ghost" onclick="go(\'home\')">' + t('back') + '</button></div>';
   if (S.rpCan) return h + rpCannotForm() + '</div>';
   var r = S.rp, e = r.err, i = r.i, tabs = [t('rpS1'), t('rpS2'), t('rpS3'), t('rpS4'), t('rpRev')];
@@ -2316,7 +2403,7 @@ function rpSend() {
   if (S.rp.cash.status === 'LEFT' && CW.indexOf(S.rp.cash.when) < 0) { S.rp.err = t('fixRed'); return rpGo(3); }
   var r = S.rp, c = r.cash;
   busy(t('sending'));
-  api('submitReport', [S.sess.token, { storeId: S.home.store.id, sales: r.sales, salesPhotos: phIds('rp.pos'), cust: r.cust, fans: r.fans,
+  api('submitReport', [S.sess.token, { storeId: aSid(), sales: r.sales, salesPhotos: phIds('rp.pos'), cust: r.cust, fans: r.fans,
     cash: c.status === 'LEFT' ? { status: 'LEFT', amount: n0(c.amount), reason: c.reason, note: c.note || '', when: c.when } : { status: 'ALL' }, startedAt: r.startedAt }], 2).then(function (x) {
     busy();
     if (!x.ok) { if (x.err === 'INCOMPLETE') { var it = (x.items || [])[0], map = { sales: 0, photos: 0, cust: 1, buyers: 1, fans: 2, cash: 3 }; S.rp.err = it === 'buyers' ? t('rpBuyErr') : t('fixRed'); return rpGo(map[it] || 0); }
@@ -2324,7 +2411,7 @@ function rpSend() {
     var edited = r.edit, pos = shPhSrc(r.ph['rp.pos']); dDel('rp'); S.rp = null; S.ri = null;
     if (x.dup) { toast(t('sendBy')(x.by || '', x.time || '')); return go('home'); }
     var job = function () { return Promise.all(pos.map(function (u, i) { return shBlob(u).then(function (b) { return shFile(b, 'pos_' + (i + 1) + '.jpg'); }).catch(function () { return null; }); })); };
-    api('reportShare', [S.sess.token, { storeId: S.home.store.id }]).then(function (s) { var txt = s && s.share ? closeText(s.share) : null; afterStep(edited ? t('rpSaved') : t('rpSent'), x.time, txt, txt ? job : null); }).catch(function () { afterStep(edited ? t('rpSaved') : t('rpSent'), x.time, null); });
+    api('reportShare', [S.sess.token, { storeId: aSid() }]).then(function (s) { var txt = s && s.share ? closeText(s.share) : null; afterStep(edited ? t('rpSaved') : t('rpSent'), x.time, txt, txt ? job : null); }).catch(function () { afterStep(edited ? t('rpSaved') : t('rpSent'), x.time, null); });
   }).catch(function () { busy(); toast(t('err')); });
 }
 function rpCannotForm() {
@@ -2338,247 +2425,12 @@ function rpCanWhy(v) { S.rpCan.why = v; S.rpCan.err = null; render(); }
 function rpCannotSend() {
   var c = S.rpCan; if (!c.why || (c.why === 'Lainnya' && !String(c.note || '').trim())) { c.err = t('fixRed'); return render(); }
   busy(t('sending'));
-  api('submitReport', [S.sess.token, { storeId: S.home.store.id, cannot: { why: c.why, note: c.note || '' } }], 2).then(function (x) {
+  api('submitReport', [S.sess.token, { storeId: aSid(), cannot: { why: c.why, note: c.note || '' } }], 2).then(function (x) {
     busy(); if (!x.ok) { c.err = x.err === 'NOT_LAST' ? t('err') : t('fixRed'); return render(); }
-    S.rpCan = null; S.ri = null; dDel('rp'); loadHome().then(function () { go('pulang'); }, function () { go('pulang'); });
+    S.rpCan = null; S.ri = null; dDel('rp'); loadHome().then(function () { go('home'); }, function () { go('home'); });
   }).catch(function () { busy(); toast(t('err')); });
 }
 
-// ---------- ⑤ 下班打卡：自拍；最后一个人拍锁门照；提前走要写原因和报备了谁 ----------
-function poEnter() {
-  S.po2 = { ph: {}, phN: {}, startedAt: new Date().toISOString() }; S.pi = null; S.rpCan = null;
-  var e = null; try { e = JSON.parse(localStorage.getItem(dKey('early')) || 'null'); } catch (x) {} S.po2.early = e || {};
-  api('pulangInfo', [S.sess.token, { storeId: S.home.store.id }]).then(function (r) { if (!r.ok) { toast(t('err')); return go('home'); } S.pi = r; if (S.view === 'pulang') render(); }).catch(function () { toast(t('err')); go('home'); });
-}
-function earlyBox(E, izinTo, store) {
-  var zh = L === 'zh';
-  return '<div class="q"><div class="qt">' + t('earlyQ') + '</div>' + segBtns(TX.id.earlyWhy.map(function (x, n) { return [x, zh ? TX.zh.earlyWhyZh[n] : x]; }), E.why, store + 'Why') +
-    (E.why === 'Lainnya' ? '<input class="in" style="margin-top:8px" placeholder="' + t('noteL') + '" value="' + esc(E.note || '') + '" oninput="' + store + 'Obj().note=this.value">' : '') +
-    '<div style="margin-top:14px;font-weight:700">' + t('izinQ') + '</div>' +
-    '<div class="seg" style="margin-top:8px">' + izinTo.map(function (n) { var on = (E.izin || []).indexOf(n) >= 0; return '<button class="' + (on ? 'on' : '') + '" onclick="' + oc(store + 'Izin', n) + '">' + esc(n) + '</button>'; }).join('') +
-    '<button class="' + (E.none ? 'on' : '') + '" onclick="' + oc(store + 'Izin', '') + '">' + t('izinNo') + '</button></div>' +
-    '<div class="qs" style="margin-top:10px">' + t('earlyNote') + '</div></div>';
-}
-function izinToggle(E, n) { if (!n) { E.none = !E.none; if (E.none) E.izin = []; return; } E.izin = E.izin || []; var i = E.izin.indexOf(n); if (i >= 0) E.izin.splice(i, 1); else E.izin.push(n); if (E.izin.length) E.none = false; }
-function poObj() { return S.po2.early; }
-function poWhy(v) { S.po2.early.why = v; S.po2.err = null; render(); }
-function poIzin(n) { izinToggle(S.po2.early, n); render(); }
-XV.pulang = function () {
-  var h = pageTop(t('stepN').pulang);
-  if (!S.pi) return h + '<div class="card">' + t('loading') + '</div></div>';
-  var P = S.pi, F = flow() || {}, b = '';
-  if (S.rpCan) return h + rpCannotForm() + '</div>';
-  if (P.mustReport) return h + '<div class="alert" style="margin:0 0 12px">' + t('lastMust') + '</div><button class="btn" onclick="go(\'report\')">' + t('rpGo') + '</button>' +
-    '<div style="text-align:center;margin-top:16px"><a href="#" style="color:var(--r);font-weight:600" onclick="S.rpCan={};render();return false">' + t('cannotL') + ' ›</a></div></div>';
-  if (!P.report && P.others.length && F.reportOpen) b += '<div class="info" style="margin:0 0 12px">' + t('othersIn')(esc(P.others.join(', '))) + '</div>';
-  if (P.early) b += earlyBox(S.po2.early, P.izinTo || [], 'po');
-  b += '<div class="guide">' + t('poIntro')(P.end || '') + '</div>' + geoStat();
-  b += '<label class="f">' + t('selfie2') + '</label>' + phGrid('po.selfie', 1, 'user', t('selfie2'));
-  if (P.last) b += '<label class="f">' + t('lockT') + '</label><div class="qs">' + t('lockS') + '</div>' + phGrid('po.lock', 1, 'environment', t('lockS'));
-  b += phBar(['po.selfie', 'po.lock']) + errLine(S.po2.err);
-  var ready = phIds('po.selfie').length && (!P.last || phIds('po.lock').length);
-  return h + b + '<button class="btn" onclick="poSend()"' + (ready ? '' : ' disabled') + '>' + t('poNow') + '</button></div>';
-};
-function poSend() {
-  var P = S.pi, E = S.po2.early || {};
-  if (P.early && (!E.why || (E.why === 'Lainnya' && !String(E.note || '').trim()) || (!(E.izin || []).length && !E.none))) { S.po2.err = t('earlyNeed'); return render(); }
-  if (!geoOk()) return needGeo(poSend);
-  busy(t('sending'));
-  api('checkOut', [S.sess.token, { storeId: S.home.store.id, photo: phIds('po.selfie')[0], lockPhoto: phIds('po.lock')[0] || '', geo: geoArg(), earlyWhy: E.why || '', earlyNote: E.note || '', izin: E.izin || [], izinNone: !!E.none, startedAt: S.po2.startedAt }], 2).then(function (r) {
-    busy();
-    if (!r.ok && r.err === 'NO_GEO') { S.geo = null; return geoFail(poSend); }
-    if (!r.ok && (r.err === 'NEED_REPORT' || r.err === 'NO_LOCK')) { S.pi = null; poReload(); return toast(r.err === 'NEED_REPORT' ? t('lastMust') : t('lockT')); }
-    if (!r.ok && r.err === 'NEED_EARLY_REASON') { S.pi.early = true; S.po2.err = t('earlyNeed'); return render(); }
-    if (!r.ok && r.err === 'OUT_CLOSED') { toast(t('outClosed')); return loadHome().then(function () { go('home'); }, function () { go('home'); }); }
-    if (!r.ok) return toast(r.err === 'NO_SURVEY' ? t('svNeed') : t('err'));
-    var txt = briefText(r.brief, { early: P.early ? E : null, last: r.last }), ph = shPhSrc(S.po2.ph['po.selfie']).concat(r.last ? shPhSrc(S.po2.ph['po.lock']) : []);
-    try { localStorage.setItem(lastShareKey(), txt); localStorage.removeItem(dKey('early')); } catch (e) {}
-    S.po2 = null; S.pi = null;
-    afterStep(t('allDone'), t('doneS')(r.time), txt, function () { return Promise.all(ph.map(function (u, i) { return shBlob(u).then(function (b) { return shFile(b, (i ? 'kunci' : 'pulang') + '.jpg'); }).catch(function () { return null; }); })); });
-  }).catch(function () { busy(); toast(t('err')); });
-}
-function poReload() { api('pulangInfo', [S.sess.token, { storeId: S.home.store.id }]).then(function (r) { if (r.ok) { S.pi = r; render(); } }).catch(function () {}); }
-
-// ---------- 提前下班：原因 + 报备了谁 → 问卷 → 下班打卡（不拦，只标红）----------
-function erObj() { return S.er; }
-function erWhy(v) { S.er.why = v; S.er.err = null; render(); }
-function erIzin(n) { izinToggle(S.er, n); render(); }
-XV.early = function () {
-  if (!S.er) { try { S.er = JSON.parse(localStorage.getItem(dKey('early')) || 'null'); } catch (e) {} S.er = S.er || {}; }
-  var H = S.home, to = [H.store.sup, H.store.om].filter(Boolean);
-  return pageTop(t('earlyLink').replace('?', '')) + earlyBox(S.er, to, 'er') + errLine(S.er.err) + '<button class="btn" onclick="erGo()">' + t('earlyGo') + '</button></div>';
-};
-function erGo() {
-  var E = S.er; if (!E.why || (E.why === 'Lainnya' && !String(E.note || '').trim()) || (!(E.izin || []).length && !E.none)) { E.err = t('earlyNeed'); return render(); }
-  E.err = null; try { localStorage.setItem(dKey('early'), JSON.stringify(E)); } catch (e) {}
-  var F = flow() || {}; S.er = null;
-  if (F.survey) return go('pulang');
-  S.earlyGo = 1; go('survey');
-}
-
-// ---------- 改班次：不用审批，写原因 ----------
-XV.gshift = function () {
-  var H = S.home, F = flow() || {}, cur = F.shift ? F.shift.code : '', g = S.gs || (S.gs = { to: null, why: '' });
-  return pageTop(t('gsT')) + '<div class="guide">' + t('gsNote') + '</div>' + (F.shift ? '<div style="margin:0 0 8px">' + t('gsNow') + ': <b>' + shiftLbl(F.shift) + '</b></div>' : '') +
-    '<label class="f">' + t('gsPick') + '</label><div class="seg">' + (H.store.shifts || []).filter(function (s) { return s.code !== cur; }).map(function (s) { return '<button class="' + (g.to === s.code ? 'on' : '') + '" onclick="' + oc('gsPick', s.code) + '">' + shiftLbl(s) + '</button>'; }).join('') + '</div>' +
-    '<label class="f">' + t('gsWhy') + '</label><textarea class="in" placeholder="' + esc(t('gsEx')) + '" oninput="S.gs.why=this.value">' + esc(g.why) + '</textarea>' + errLine(g.err) +
-    '<button class="btn" onclick="gsSend()">' + t('gsSend') + '</button></div>';
-};
-function gsPick(c) { S.gs.to = c; S.gs.err = null; render(); }
-function gsSend() {
-  var g = S.gs; if (!g.to) { g.err = t('pickFirst'); return render(); } if (!String(g.why || '').trim()) { g.err = t('gsWhy'); return render(); }
-  busy(t('sending'));
-  api('changeShift', [S.sess.token, { storeId: S.home.store.id, shift: g.to, reason: g.why }], 2).then(function (r) {
-    busy(); if (!r.ok) { g.err = r.err === 'NEED_REASON' ? t('gsWhy') : t('err'); return render(); }
-    S.gs = null; toast(t('gsDone')); loadHome(); go('home');
-  }).catch(function () { busy(); toast(t('err')); });
-}
-
-// ---------- 我的记录：最近 7 天 ----------
-function calLoad(ym) {
-  var key = 'tk_cal_' + (S.sess.user.nick || '').toLowerCase() + '_' + (ym || 'cur');
-  try { var c = JSON.parse(localStorage.getItem(key) || 'null'); if (c) { S.cal = c; S.calYm = c.ym; } else S.cal = null; } catch (e) { S.cal = null; }
-  if (S.view === 'rec') render();
-  api('myMonth', [S.sess.token, ym || '']).then(function (r) { S.cal = r; S.calYm = r.ym; try { localStorage.setItem(key, JSON.stringify(r)); } catch (e) {} if (S.view === 'rec') render(); }).catch(function () { if (!S.cal) toast(t('err')); });
-}
-function calMove(n) { var y = +S.calYm.slice(0, 4), m = +S.calYm.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; S.calSel = null; calLoad(y + '-' + ('0' + (m + 1)).slice(-2)); }
-function calStat(dt, D, C) {
-  if (D && D.absen) { if (!D.card) return dt < C.today ? 'red' : 'live'; return (D.absen.diff > 0 || D.card.early > 10) ? 'yellow' : 'green'; }
-  if (dt > C.today) return C.sched[dt] ? 'plan' : 'none';
-  if (dt < '2026-11-23') return 'none';
-  return dt < C.today ? 'grey' : (C.sched[dt] ? 'plan' : 'none');
-}
-var CAL_BG = { green: '#34a853', yellow: '#fbbc04', red: '#ea4335', live: '#ceead6', grey: '#e3e3e0', plan: '#fff', none: '#fff' };
-function vRec() {
-  var C = S.cal, h = '<div class="page"><button class="back" onclick="go(\'saya\')">' + t('back') + '</button><h2>' + t('records') + '</h2>';
-  if (!C) return h + '<div class="card" style="margin:0">…</div></div>';
-  var y = +C.ym.slice(0, 4), m = +C.ym.slice(5, 7), first = new Date(Date.UTC(y, m - 1, 1)), nd = new Date(Date.UTC(y, m, 0)).getUTCDate(), lead = (first.getUTCDay() + 6) % 7;
-  var sum = [0, 0, 0, 0, 0], cells = '';
-  var prevN = new Date(Date.UTC(y, m - 1, 0)).getUTCDate();
-  for (var k = 0; k < lead; k++) cells += '<div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:14px;color:#cfcfcb">' + (prevN - lead + 1 + k) + '</div>';
-  for (var d = 1; d <= nd; d++) {
-    var dt = C.ym + '-' + ('0' + d).slice(-2), D = C.days[dt], st = calStat(dt, D, C);
-    if (D && D.absen) { sum[0]++; if (D.absen.diff > 0) sum[2]++; if (D.card && D.card.early > 10) sum[3]++; if (D.card && D.absen.diff <= 0 && D.card.early <= 10) sum[1]++; if (!D.card && dt < C.today) sum[4]++; }
-    var dark = st === 'green' || st === 'red';
-    cells += '<div onclick="S.calSel=\'' + dt + '\';render()" style="aspect-ratio:1;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;cursor:pointer;background:' + CAL_BG[st] + ';color:' + (dark ? '#fff' : '#000') +
-      ';border:' + (dt === C.today ? '2.5px solid #000' : st === 'plan' ? '1.5px dashed #9aa0a6' : st === 'none' ? '1px solid #eee' : '0') + '">' + d + '</div>';
-  }
-  var tail = (7 - (lead + nd) % 7) % 7;
-  for (var k2 = 1; k2 <= tail; k2++) cells += '<div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:14px;color:#cfcfcb">' + k2 + '</div>';
-  var nav = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><button class="back" style="margin:0;font-size:26px;padding:0 14px" onclick="calMove(-1)">‹</button><b style="font-size:17px">' + (L === 'id' ? ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][m - 1] + ' ' + y : y + '年' + m + '月') + '</b><button class="back" style="margin:0' + (C.ym >= C.today.slice(0, 7) ? ';visibility:hidden' : '') + ';font-size:26px;padding:0 14px" onclick="calMove(1)">›</button></div>';
-  var sumH = '<div style="display:flex;gap:6px;margin-bottom:12px">' + t('calSum').map(function (n, k) { return '<div style="flex:1;text-align:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 0"><div style="font-size:18px;font-weight:800' + (k >= 2 && sum[k] ? ';color:' + (k === 4 ? '#ea4335' : '#b06000') : '') + '">' + sum[k] + '</div><div style="font-size:11px;color:var(--g)">' + n + '</div></div>'; }).join('') + '</div>';
-  var grid = '<div class="card" style="margin:0 0 10px"><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:12px;color:var(--g);margin-bottom:6px">' + t('wk').map(function (w) { return '<div>' + w + '</div>'; }).join('') + '</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px">' + cells + '</div></div>';
-  var lg = t('calLeg'), leg = '<div style="display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px;color:#3c4043;margin-bottom:6px">' + ['green', 'yellow', 'red', 'live', 'grey', 'plan'].map(function (k) { return '<span style="display:flex;align-items:center;gap:5px"><i style="width:12px;height:12px;border-radius:3px;display:inline-block;background:' + CAL_BG[k] + (k === 'plan' ? ';border:1.5px dashed #9aa0a6' : '') + '"></i>' + lg[k] + '</span>'; }).join('') + '</div><div style="font-size:12px;color:var(--g)">' + t('calHint') + '</div>';
-  return h + nav + sumH + grid + leg + '</div>' + (S.calSel ? calPop(S.calSel) : '');
-}
-function calPop(dt) {
-  var C = S.cal, D = C.days[dt] || {}, st = calStat(dt, C.days[dt], C), lg = t('calLeg'), P = C.sched[dt], rows = [];
-  var det = dayDetGet(dt);
-  var row = function (a, b) { rows.push('<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #f0efeb;font-size:15px"><span style="color:var(--g)">' + a + '</span><span style="text-align:right;font-weight:600">' + b + '</span></div>'); };
-  if (P) row(t('calPlan'), t('shiftN')[P.shift] + ' ' + P.start + '–' + P.end);
-  if (D.absen) {
-    row(t('calIn'), D.absen.time + ' · ' + (D.absen.diff > 0 ? t('calLate')(D.absen.diff) : D.absen.diff < 0 ? t('calEarly')(-D.absen.diff) : t('calOnTime')) + '<br><small style="color:var(--g);font-weight:400">' + t('shiftN')[D.absen.shift] + ' ' + D.absen.start + '–' + D.absen.end + ' · ' + esc(D.absen.store) + '</small>');
-    if (D.buka) row(t('calBuka'), D.buka.time);
-    row(t('calOut'), D.card ? D.card.time + ' · ' + (D.card.early > 10 ? t('calOutEarly')(D.card.early) : t('calOnTime')) : t('calNone'));
-    if (D.total) row(t('calSales'), money(D.total));
-    var qt = [t('q1T'), t('q2T2'), t('q3T2'), t('q3T'), t('q4T'), t('q6T')], ns = (D.notes || []).map(function (x, i) { return [qt[i], x]; }).filter(function (x) { return String(x[1] || '').trim(); });
-    if (D.notes) rows.push('<div style="padding:10px 0 2px;border-top:1px solid #f0efeb;font-size:13px;color:var(--g)">' + t('calNote') + '</div>' + (ns.length ? ns.map(function (x) { return '<div style="font-size:14px;padding:4px 0"><b>' + esc(x[0]) + '</b><br>' + esc(x[1]).replace(/\n/g, '<br>') + '</div>'; }).join('') : '<div style="font-size:14px;padding:4px 0">' + t('calNone') + '</div>'));
-  } else if (!P) rows.push('<div style="padding:12px 0;color:var(--g)">' + t('calNoRec') + '</div>');
-  if (det && det.ok) rows = dayDetRows(det);
-  else if (det === 'loading') rows.push('<div style="padding:10px 0;font-size:13px;color:var(--g)">' + (L === 'zh' ? '正在加载完整明细和照片…' : 'Memuat detail dan foto…') + '</div>');
-  if (det && det.ok) rows.push('<div style="padding:10px 0 0;font-size:12px;color:var(--g)">' + (L === 'zh' ? '只能看，不能改 · 最近 7 天有完整明细和照片' : 'Hanya bisa dilihat, tidak bisa diubah · Detail dan foto tersedia 7 hari terakhir') + '</div>');
-  else if (dt < dayAdd(C.today, -6) && D.absen) rows.push('<div style="padding:10px 0 0;font-size:12px;color:var(--g)">' + (L === 'zh' ? '7 天以前的日子只显示时间和状态' : 'Lebih dari 7 hari: hanya jam dan status') + '</div>');
-  var dd = new Date(dt + 'T00:00:00Z'), wd = t('wk')[(dd.getUTCDay() + 6) % 7];
-  return '<div onclick="if(event.target===this){S.calSel=null;render()}" style="position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;z-index:50"><div style="background:#fff;width:100%;max-width:520px;margin:0 auto;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto">' +
-    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><i style="width:14px;height:14px;border-radius:4px;display:inline-block;background:' + CAL_BG[st] + (st === 'plan' || st === 'none' ? ';border:1.5px dashed #9aa0a6' : '') + '"></i><b style="font-size:17px">' + dayLbl(dt) + '</b></div>' +
-    (st !== 'none' ? '<div style="font-size:14px;margin-bottom:6px">' + (st === 'yellow' ? [D.absen.diff > 0 ? t('calLate')(D.absen.diff) : '', D.card.early > 10 ? t('calOutEarly')(D.card.early) : ''].filter(Boolean).join(' · ') : lg[st]) + '</div>' : '') + rows.join('') +
-    '<button class="btn ghost" style="margin-top:12px" onclick="S.calSel=null;render()">' + t('calClose') + '</button></div></div>';
-}
-// ---------- 我的记录 · 某一天的完整明细（2026-11-20：最近 7 天，含照片，只读）----------
-function dayAdd(d, n) { var x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
-// 有记录、在最近 7 天内的日子，打开时去拿完整明细；照片链接 1 小时有效，50 分钟后重新拿
-function dayDetGet(dt) {
-  var C = S.cal; if (!C || !S.sess) return null;
-  var D = C.days[dt] || {};
-  if (!(D.absen || D.card || D.notes) || dt > C.today || dt < dayAdd(C.today, -6)) return null;
-  S.dayDet = S.dayDet || {};
-  var x = S.dayDet[dt];
-  if (x && x.at && Date.now() - x.at < 3e6) return x.r;
-  if (x && x.r === 'loading') return 'loading';
-  S.dayDet[dt] = { r: 'loading' };
-  api('myDay', [S.sess.token, dt]).then(function (r) { S.dayDet[dt] = { r: r, at: Date.now() }; if (S.calSel === dt) render(); })
-    .catch(function () { delete S.dayDet[dt]; if (S.calSel === dt) { render(); toast(t('err')); } });
-  return 'loading';
-}
-function dayPh(list) {
-  list = (list || []).filter(function (u) { return /^https:\/\//.test(u || ''); });
-  if (!list.length) return '';
-  S.dayPhs = S.dayPhs || [];
-  return '<div style="display:flex;gap:8px;flex-wrap:wrap;padding:6px 0 2px">' + list.map(function (u) { var k = S.dayPhs.push(u) - 1;
-    return '<img src="' + esc(u) + '" loading="lazy" onclick="dayBig(' + k + ')" style="width:84px;height:84px;object-fit:cover;border-radius:8px;background:#eee;cursor:zoom-in">'; }).join('') + '</div>';
-}
-function dayBig(k) {
-  var u = (S.dayPhs || [])[k]; if (!u) return;
-  if (window.pzOpen) return pzOpen(S.dayPhs, k);   // 共用放大查看（待开发第 21 行②）
-  var d = document.createElement('div');
-  d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:80;display:flex;align-items:center;justify-content:center;padding:12px';
-  d.innerHTML = '<img src="' + esc(u) + '" style="max-width:100%;max-height:100%;object-fit:contain">';
-  d.onclick = function () { d.remove(); };
-  document.body.appendChild(d);
-}
-function dayOpt(arr, v) { if (L !== 'zh') return v; for (var i = 0; i < arr.length; i++) if (arr[i][0] === v) return arr[i][1]; return v; }
-function dayDetRows(R) {
-  var zh = L === 'zh', out = [], yes = '✓', no = '✗';
-  // 2026-11-22：每一步先只显示状态，点一下才展开明细（Victory：一下子全列出来太长）
-  var sec = function (n, title, time, sub, body) {
-    var head = '<div style="display:flex;align-items:center;gap:8px"><span style="width:22px;height:22px;border-radius:11px;background:#000;color:#FDCD17;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">' + n + '</span>' +
-      '<b style="flex:1;font-size:15px">' + title + '</b><b style="font-size:14px">' + (time || '') + '</b>' + (body ? '<span class="ddArr" style="color:var(--g);font-size:13px;width:14px;text-align:right">›</span>' : '<span style="width:14px"></span>') + '</div>' +
-      (sub ? '<div style="font-size:13px;color:#3c4043;padding:4px 0 0 30px">' + sub + '</div>' : '');
-    out.push(body ? '<details class="dd" style="border-top:1px solid #f0efeb;padding:10px 0"><summary style="list-style:none;cursor:pointer">' + head + '</summary><div style="padding:6px 0 0 30px">' + body + '</div></details>'
-      : '<div style="border-top:1px solid #f0efeb;padding:10px 0">' + head + '</div>');
-  };
-  // 上班检查的每一项：先只显示状态，点开才显示照片
-  var itemDd = function (k, v, ph) { return ph ? '<details class="dd" style="border-top:1px dashed #eee"><summary style="list-style:none;cursor:pointer;display:flex;gap:10px;font-size:13px;padding:6px 0"><span style="color:var(--g);width:96px;flex:none">' + k + '</span><span style="flex:1;word-break:break-word">' + v + '</span><span class="ddArr" style="color:var(--g)">›</span></summary>' + ph + '</details>' : kv(k, v); };
-  var kv = function (k, v) { return '<div style="display:flex;gap:10px;font-size:13px;padding:5px 0;border-top:1px dashed #eee"><span style="color:var(--g);width:96px;flex:none">' + k + '</span><span style="flex:1;word-break:break-word">' + v + '</span></div>'; };
-  var ptsT = function (p) { return p == null ? (zh ? '积分待定' : 'poin menunggu') : (p > 0 ? '+' : '') + totP(p) + (zh ? ' 分' : ' poin'); };
-  S.dayPhs = [];
-  var A = R.absen;
-  if (A) sec(1, t('calIn'), A.time, [A.diff == null ? '' : A.diff > 0 ? t('calLate')(A.diff) : A.diff < 0 ? t('calEarly')(-A.diff) : t('calOnTime'), ptsT(A.points)].filter(String).join(' · '),
-    kv(zh ? '门店' : 'Toko', esc(R.store)) + kv(zh ? '班次' : 'Shift', esc((t('shiftN')[A.shift] || '') + (A.start ? ' ' + A.start + '–' + A.end : ''))) + dayPh([A.photo]));
-  var B = R.buka;
-  if (B && B.ver === 2) {
-    sec(2, t('stepN').cek, B.time, B.status === 'ISSUE' ? '<span style="color:var(--r)">' + t('issue') + '</span>' : t('ready'),
-      (B.items || []).map(function (x) { return itemDd(esc(t('cekT')[x.item] || x.item), x.na ? esc(t('naL')) + (x.naNote ? ' · ' + esc(x.naNote) : '') : x.ok ? '✓ OK' : '⚠ ' + esc(x.problem) + ' · ' + (x.fixed ? t('fixedY') : t('fixedN')) + (x.lapor ? ' · ' + t('laporDone') : ''), dayPh(x.photos || [])); }).join(''));
-  } else if (B) sec(2, t('calBuka'), B.time, B.byMe ? (zh ? '我做的 · 门店 READY ✓' : 'Saya yang cek · Toko READY ✓') : (zh ? '由 ' + esc(B.by) + ' 做的 · 门店 READY ✓' : 'Dicek oleh ' + esc(B.by) + ' · Toko READY ✓'), dayPh([B.photo]));
-  else if (A) sec(2, t('stepN').cek, '', t('calNone'), '');
-  var V = R.survey;
-  if (V) {
-    var yn = function (b) { return b ? t('yes') : t('no'); }, b = '', ln = function (x, why) { return '<br>• ' + esc(x[0]) + (x[1] ? ' · ' + esc(x[1]) : '') + (why && x[2] ? ' · ' + esc(dayOpt(WHY, x[2])) : '') + (x[why ? 3 : 2] ? ' · ' + esc(x[why ? 3 : 2]) + (zh ? ' 个顾客' : ' pelanggan') : ''); };
-    b += kv(esc(t('q1T')), yn(V.q1) + (V.lost || []).map(function (x) { return ln(x, true); }).join('') + (V.said ? '<br>' + esc(V.said).replace(/\n/g, '<br>') : ''));
-    if (V.ver === 2) b += kv(esc(t('q2T2')), yn(V.ask) + (V.askLines || []).map(function (x) { return ln(x, false); }).join(''));
-    b += kv(esc(t('q3T2')), yn(V.q2) + (V.comp ? '<br>' + esc(V.comp).replace(/\n/g, '<br>') : ''));
-    b += kv(esc(t('q3T')), (V.q3 ? t('yes') : t('normalDay')) + (V.factors || []).map(function (f) { return '<br>• ' + esc(dayOpt(FACT, f)); }).join('') + (V.hurt ? '<br>' + esc(V.hurt).replace(/\n/g, '<br>') : ''));
-    b += kv(esc(t('q4T')), yn(V.q4) + (V.qual || []).map(function (x) { return '<br>• ' + x.map(function (z) { return esc(dayOpt(QT, z)); }).join(' · '); }).join(''));
-    b += kv(esc(t('q6T')), V.idea ? esc(V.idea).replace(/\n/g, '<br>') : '—');
-    (V.adds || []).forEach(function (x) { var a = x.a || {}, parts = [];
-      (a.lost || []).forEach(function (l) { parts.push(esc(l.product) + ' · ' + esc(l.cat) + ' · ' + esc(l.why) + ' · ' + l.n); });
-      (a.ask || []).forEach(function (l) { parts.push(esc(l.product) + ' · ' + esc(l.cat) + ' · ' + l.n); });
-      ['n1', 'n3', 'n4', 'n6'].forEach(function (k) { if (a[k]) parts.push(esc(a[k])); }); (a.factors || []).forEach(function (f) { parts.push(esc(dayOpt(FACT, f))); });
-      (a.quality || []).forEach(function (q) { parts.push(esc(q.product) + ' · ' + esc(dayOpt(QT, q.type))); });
-      b += kv(t('svAdd') + ' ' + x.time, parts.join('<br>') || '—'); });
-    sec(3, t('stepN').survey, V.time, V.early ? (zh ? '提前填写' : 'Diisi lebih awal') : '', b);
-  }
-  var M = R.store_;
-  if (M && M.byMe && M.ver === 2 && M.cannot) sec('4', t('stepN').report, M.time, t('cannotL') + ': ' + esc(M.cannotReason), '');
-  else if (M && M.byMe && M.ver === 2) sec('4', t('stepN').report, M.time, zh ? '我填的' : 'Saya yang isi', rpView({ cash: M.cash, qris: M.qris, grab: M.grab, total: M.total, visitors: M.visitors, buyers: M.buyers, waOrder: M.waOrder, waNew: M.waNew, waTotal: M.waTotal,
-      commHas: M.commHas, commNew: M.commNew, commTotal: M.commTotal, wechatHas: M.wechatHas, wechatNew: M.wechatNew, wechatTotal: M.wechatTotal, googleNew: M.googleNew, googleTotal: M.googleTotal, cashStatus: M.cashStatus, cashLeft: M.cashLeft, cashWhen: M.cashWhen, photos: [] }) + dayPh(M.photos));
-  else if (M && M.byMe) sec('4', t('stepN').report, M.time, zh ? '旧版 · 我填的' : 'Versi lama · saya yang isi', kv(t('rpCash'), money(M.cash)) + kv(t('rpQris'), money(M.qris)) + kv(t('rpGrab'), money(M.grab)) + kv('<b>' + t('rpTotal') + '</b>', '<b>' + money(M.total) + '</b>') + kv(t('rpVis'), M.visitors) + kv(t('rpBuy'), M.buyers) + dayPh(M.photos));
-  else if (M) sec('4', t('stepN').report, M.time, zh ? '由 ' + esc(M.by) + ' 填写' : 'Diisi oleh ' + esc(M.by), '');
-  var O = R.pulang;
-  if (O) sec(5, t('calOut'), O.time, [O.early == null ? '' : O.early > 10 ? t('calOutEarly')(O.early) : t('calOnTime'), ptsT(O.points)].filter(String).join(' · '), (O.earlyReason ? kv(t('earlyQ'), esc(O.earlyReason)) + kv(t('izinQ'), O.izinNone ? t('izinNo') : esc(O.izin)) : '') + dayPh([O.photo, O.lockPhoto]));
-  else if (A) sec(5, t('calOut'), '', t('calNone'), '');
-  return out;
-}
 // ---------- Open Tester（待开发 #164，Victory 12/18 定）----------
 // 首页图块「Open Tester」（第二行第一个）→ 本店在用、待审批、已批准待开封；申请新 tester（来源 A 门店库存开封 / B 非门店库存）；
 // 批准后上传开封照片；用完 / 报废；初始登记（每店一次）；门店记录（同店所有人的记录，写明谁操作）。审批在 LK Hub。
@@ -2610,22 +2462,6 @@ function otSrc(src, d) { return src === 'other' ? zi('非门店库存', 'Bukan s
 
 // 首页 / 今天页提醒：几家店合起来（已批准待开封、被退回、初始登记没做）
 function otPeek(force) { var P = S.otp; if (!S.sess || (!force && P && Date.now() - P.at < 600000)) return; S.otp = { at: Date.now(), stores: (P && P.stores) || [] }; xApi('ot.', 'peek', []).then(function (r) { S.otp = { at: Date.now(), stores: r.stores || [] }; if (S.view === 'home' || S.view === 'tugas') render(); }).catch(function () {}); }
-function otTodoCard() {
-  otPeek(); var ss = (S.otp && S.otp.stores) || []; if (!ss.length) return '';
-  var tk = {}; ((S.tkp && S.tkp.todo) || []).forEach(function (x) { if (x.kind === 'ot_init') tk[x.store] = 1; });   // 有初始登记任务的店：「门店任务」卡已经提醒了，这里不再重复（R326）
-  var o = 0, b = 0, ni = []; ss.forEach(function (x) { o += x.toOpen; b += x.back; if (x.noInit && !tk[x.id]) ni.push(x.id); });
-  var lines = [];
-  if (o) lines.push('<b>' + zi(o + ' 张已批准，待开封上传照片', o + ' disetujui, belum upload foto buka') + '</b>');
-  if (b) lines.push('<span style="color:var(--r);font-weight:700">' + zi(b + ' 张被退回，要修改或撤销', b + ' dikembalikan, ubah atau batalkan') + '</span>');
-  if (ni.length) lines.push(zi('还没做初始登记', 'Data awal belum diisi') + (ss.length > 1 ? '（' + ni.length + '）' : ''));
-  if (!lines.length) return '';
-  return '<div class="card" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;border:2px solid #141414" onclick="otGo()"><div><b>Open Tester</b><div style="font-size:13px;margin-top:2px;line-height:1.5">' + lines.join('<br>') + '</div></div><span style="font-size:22px">›</span></div>';
-}
-function otTile() {
-  var ss = (S.otp && S.otp.stores) || [], n = 0, ni = 0; ss.forEach(function (x) { n += x.toOpen + x.back; if (x.noInit) ni++; });
-  var sub = n ? zi(n + ' 张要处理', n + ' perlu ditindak') : ni ? zi('先做初始登记', 'Isi data awal dulu') : zi('申请 · 在用 · 用完', 'Pengajuan · Dipakai · Habis');   // 没做初始登记：红字（Victory 12/18 21:43）
-  return '<div class="live" onclick="otGo()">' + OT_IC + 'Open Tester<br><small' + (n || ni ? ' style="color:var(--r);font-weight:700"' : '') + '>' + sub + '</small></div>';
-}
 
 // ---------- 主页面 ----------
 function otGo() { var ss = otStores(); S.ot = { d: null, sid: ss.length === 1 ? ss[0].id : '', sku: null, skuSid: '', skuMap: null }; go('ot'); otLoad(); }
@@ -3005,7 +2841,7 @@ fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-
   var T = function (a, b) { return zh() ? a : b; };
   var api = function () { try { return API; } catch (e) { return ''; } };
   var ver = function () { try { return APP_VER; } catch (e) { return ''; } };
-  var store = function () { try { return (S.home && S.home.store && S.home.store.id) || (S.visit && S.visit.storeId) || ''; } catch (e) { return ''; } };
+  var store = function () { try { return (typeof aSid === 'function' && aSid()) || (S.home && S.home.store && S.home.store.id) || (S.visit && S.visit.storeId) || ''; } catch (e) { return ''; } };
   var tok = function () { try { return (S.sess && S.sess.token) || (S.token) || null; } catch (e) { return null; } };
   function log(kind, step, reason, detail) {
     try {
