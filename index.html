@@ -1295,7 +1295,7 @@ function caDueTxt(x) {
 }
 function caRow(x, last) {
   var ext = x.ext && x.ext.state === 'pending' ? '<div style="font-size:12px;font-weight:700;margin-top:3px">' + zi('延期申请中：想延到 ' + caD(x.ext.due) + '，等主管批', 'Perpanjangan diajukan: sampai ' + caD(x.ext.due) + ', menunggu atasan') + '</div>' : '';
-  var note = x.st === 'back' && x.backNote ? '<div style="font-size:13px;color:var(--g);margin-top:3px">' + esc(x.backNote) + '</div>' : x.st !== 'closed' && x.descr ? '<div style="font-size:13px;color:var(--g);margin-top:3px;overflow-wrap:anywhere">' + esc(x.descr) + '</div>' : '';
+  var note = x.st === 'back' && x.backNote ? '<div style="font-size:13px;color:var(--g);margin-top:3px">' + esc(x.backNote) + '</div>' : x.st !== 'closed' && x.descr ? '<div style="font-size:13px;color:var(--g);margin-top:3px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + esc(x.descr) + '</div>' : '';
   return '<div onclick="caOpen(' + x.id + ')" style="padding:13px 16px;cursor:pointer;' + (x.st === 'wait' || x.st === 'closed' ? 'opacity:.85;' : '') + (last ? '' : 'border-bottom:1px solid var(--line)') + '"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center">' + caChip(x) + '<span style="font-size:12px">' + (x.st === 'closed' || x.st === 'wait' ? '' : caD(x.due)) + '</span></div>'
     + '<div style="font-size:15px;font-weight:700;margin-top:6px">' + caT(x) + '</div>' + (tkMulti() ? '<div style="font-size:12px;color:var(--g)">' + esc(x.storeName) + '</div>' : '') + note + ext
     + '<div style="font-size:12px;color:var(--g);margin-top:4px">' + caDueTxt(x) + '</div></div>';
