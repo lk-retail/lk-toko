@@ -592,11 +592,11 @@ function gdBox(G, storeFallback, rightLbl) {
   G = G || { state: 'na' };
   var zh = L === 'zh', na = G.state === 'na', none = '<span style="color:#6B7076;font-weight:400;font-size:12px">' + zi('暂无记录', 'Belum ada') + '</span>';
   var cell = function (lb, v, first) { return '<div style="display:flex;flex-direction:column;gap:3px;padding:0 10px;' + (first ? '' : 'border-left:1px solid #E3E1DA;') + '"><span style="font-size:11px;color:#5E636A">' + lb + '</span><b style="font-size:15px;line-height:1.2">' + v + '</b></div>'; };
-  var shift = na ? '—' : G.state === 'ok' ? esc(G.shift) : '<span style="font-size:13px">' + zi('暂无排班', 'Tidak ada jadwal') + '</span>';
+  var shift = na ? '—' : G.state === 'ok' ? '<span style="white-space:nowrap">' + esc(G.shift) + '</span>' : '<span style="font-size:13px">' + zi('暂无排班', 'Tidak ada jadwal') + '</span>';
   var store = na ? zi('未获取到排班信息', 'Data jadwal belum tersedia') : esc(G.store || storeFallback || '');
   return '<div style="background:#F6F5F1;border-radius:12px;padding:10px 0 11px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;align-items:baseline;padding:0 12px;gap:8px"><b style="font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + store + '</b>' +
     '<span style="font-size:11px;color:#6B7076;white-space:nowrap">' + (rightLbl || 'GreatDay' + (G.syncAt ? ' · ' + esc(G.syncAt) : '')) + '</span></div>' +
-    '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr))">' + cell(zi('今日排班', 'Jadwal'), shift, 1) + cell(zi('上班打卡', 'Masuk'), G.in ? esc(G.in) : none) + cell(zi('下班打卡', 'Pulang'), G.out ? esc(G.out) : none) + '</div></div>';
+    '<div style="display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1fr)">' + cell(zi('今日排班', 'Jadwal'), shift, 1) + cell(zi('上班打卡', 'Masuk'), G.in ? esc(G.in) : none) + cell(zi('下班打卡', 'Pulang'), G.out ? esc(G.out) : none) + '</div></div>';
 }
 // ---------- 四项一排 ----------
 function itCell(k, H) {
