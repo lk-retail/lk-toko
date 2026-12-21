@@ -156,7 +156,7 @@ window.addEventListener('unhandledrejection', function (e) { var r = e && e.reas
 </script>
 <script>
 // 自动更新：GitHub 页面会被手机缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载
-var APP_VER = '20261222120200';
+var APP_VER = '20261222120300';
 function chkVer() { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = v.trim(); if (v && v !== APP_VER && sessionStorage.getItem('tk_upd') !== v) { sessionStorage.setItem('tk_upd', v); location.replace(location.pathname + '?v=' + v); } }).catch(function () {}); }
 chkVer(); document.addEventListener('visibilitychange', function () { if (!document.hidden) chkVer(); });
 
@@ -664,69 +664,119 @@ function nbTop(title, back) {
 var BK = 'background:#141414;color:#FFFFFF';   // 黑色主按钮
 var ST_IC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l1.5-5h13L20 10"/><path d="M5 10v10h14V10"/><path d="M4 10h16"/><path d="M10 20v-5h4v5"/></svg>';
 var SUP_TAG = function () { return ' <span style="font-size:11px;background:#FFF1BE;color:#141414;border-radius:6px;padding:1px 6px;font-weight:700">' + zi('支援', 'Bantuan') + '</span>'; };
-function pkStatus(x, k) {   // 营业日报 / 离店锁门：同事交了 → 灰字「谁 几点 已交」；没交 → 红字
+// 这家店这一项今天交过没有：上班检查 / 下班问卷看我自己；营业日报 / 离店锁门看这家店（谁交都算）
+function dnOf(x, k) {
+  if (k === 'cek' || k === 'survey') return x.mine ? { name: '', time: x.mine, mine: true } : null;
+  return x.done || null;
+}
+function dnWho(d) { return d.mine ? zi('你', 'Kamu') : esc(d.name); }
+function pkStatus(x, k) {   // 交过 → 灰字「你 / 谁 几点 已交」；营业日报 / 离店锁门没交 → 红字
+  var d = dnOf(x, k);
+  if (d) return '<span style="font-size:12px;color:#5E636A;white-space:nowrap">' + dnWho(d) + ' ' + d.time + zi(' 已交', ' sudah kirim') + (d.cannot ? zi('（填不了）', ' (tidak bisa isi)') : '') + '</span>';
   if (k !== 'report' && k !== 'kunci') return '';
-  return x.done ? '<span style="font-size:12px;color:#5E636A">' + esc(x.done.name) + ' ' + x.done.time + zi(' 已' + (k === 'kunci' ? '拍' : '交'), (k === 'kunci' ? ' sudah foto' : ' sudah kirim')) + '</span>'
-    : '<span style="font-size:12px;color:#B42318;font-weight:700">' + zi('今天还没' + (k === 'kunci' ? '拍' : '交'), k === 'kunci' ? 'Belum difoto hari ini' : 'Belum dikirim hari ini') + '</span>';
+  return '<span style="font-size:12px;color:#B42318;font-weight:700">' + zi('今天还没' + (k === 'kunci' ? '拍' : '交'), k === 'kunci' ? 'Belum difoto hari ini' : 'Belum dikirim hari ini') + '</span>';
 }
 XV.pick = function () {
   var P = S.pk || {}, k = P.item, h = nbTop(itFull(k)) + '<div class="page" style="padding-top:16px">';
   if (P.loading) return h + '<div class="card" style="text-align:center;opacity:.5">' + t('loading') + '</div></div>';
   var own = P.own || [], sup = P.support || [];
-  if (own.length === 1 && !sup.length) {   // 名单上只负责一家店，今天也没选支援店 → 确认门店
+  if (own.length === 1 && !sup.length) {   // 名单上只负责一家店，今天也没在别的店交过 → 确认门店（交过的已经直接去「今天已提交」）
     var x = own[0];
-    if (x.done) return h + doneNote(k, x) + '</div>';
     return h + '<h2 style="margin:4px 0 8px">' + zi('确认门店', 'Konfirmasi toko') + '</h2>' +
       '<div style="font-size:14px;color:#3c4043;margin-bottom:16px;line-height:1.5">' + zi('你要为下面这家店' + (k === 'kunci' ? '拍离店锁门照片' : '填写' + itFull(k)) + '，确认后开始。', 'Kamu akan ' + (k === 'kunci' ? 'foto Kunci Toko' : 'mengisi ' + itFull(k)) + ' untuk toko di bawah. Tekan konfirmasi untuk mulai.') + '</div>' +
       '<div style="background:#FFFFFF;border:2px solid #141414;border-radius:14px;padding:14px;display:flex;gap:12px;align-items:center"><span style="width:44px;height:44px;border-radius:10px;background:#FDCD17;display:flex;align-items:center;justify-content:center">' + ST_IC + '</span><div><div style="font-size:17px;font-weight:800">' + esc(x.name) + '</div><div style="font-size:12px;color:#5E636A;margin-top:2px">' + zi('名单上你负责的门店', 'Toko kamu') + '</div></div></div>' +
       '<button class="btn" style="' + BK + ';margin-top:16px" onclick="actStart(\'' + esc(x.id) + '\',false)">' + zi('确认，开始' + (k === 'kunci' ? '拍照' : '填写'), 'Konfirmasi, mulai ' + (k === 'kunci' ? 'foto' : 'isi')) + '</button>' +
       '<div style="text-align:center;margin-top:18px"><a href="#" onclick="supGo();return false" style="font-size:13px;color:#141414">' + zi('今天在同城别的店帮忙？点这里选支援门店', 'Bantu toko lain di kota yang sama? Pilih di sini') + '</a></div></div>';
   }
-  // 负责多家 / 今天选过支援店 → 下拉选门店（默认空着，一定要自己选）
+  // 负责多家 / 今天在支援的店交过 → 下拉选门店（默认空着，一定要自己选）；交过的店灰字，点了直接看「今天已提交」
   var sel = P.sel, all = own.concat(sup), cur = all.filter(function (x) { return x.id === sel; })[0], open = P.open !== false && !cur;
-  var opt = function (x, isSup) { var dn = (k === 'report' || k === 'kunci') && x.done;
-    return '<div onclick="S.pk.sel=\'' + esc(x.id) + '\';S.pk.open=false;render()" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 14px;border-top:1px solid #EEECE6;cursor:pointer;' + (dn ? 'background:#F6F5F1;' : '') + '"><span style="font-size:15px;' + (dn ? 'color:#6B7076' : '') + '">' + esc(x.name) + (isSup ? SUP_TAG() : '') + '</span>' + pkStatus(x, k) + '</div>'; };
+  var opt = function (x, isSup) { var dn = dnOf(x, k);
+    return '<div onclick="' + (dn ? 'doneGo(\'' + k + '\',\'' + esc(x.id) + '\')' : 'S.pk.sel=\'' + esc(x.id) + '\';S.pk.open=false;render()') + '" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 14px;border-top:1px solid #EEECE6;cursor:pointer;' + (dn ? 'background:#F6F5F1;' : '') + '"><span style="font-size:15px;' + (dn ? 'color:#6B7076' : '') + '">' + esc(x.name) + (isSup ? SUP_TAG() : '') + '</span><span style="display:flex;align-items:center;gap:6px">' + pkStatus(x, k) + (dn ? '<span style="color:#8A8F96">›</span>' : '') + '</span></div>'; };
   h += '<h2 style="margin:4px 0 12px">' + zi('请选择要' + (k === 'kunci' ? '拍离店锁门' : '填写' + itFull(k)) + '的门店', 'Pilih toko untuk ' + itFull(k)) + '</h2><div style="font-size:13px;font-weight:700;margin:0 2px 6px">' + zi('门店', 'Toko') + '</div>' +
     '<div onclick="S.pk.open=' + (open ? 'false' : 'true') + ';render()" style="background:#FFFFFF;border:2px solid #141414;border-radius:12px;padding:14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer"><span style="font-size:15px;' + (cur ? 'font-weight:700' : 'color:#6B7076') + '">' + (cur ? esc(cur.name) + (sup.some(function (y) { return y.id === cur.id; }) ? SUP_TAG() : '') : zi('请选择门店', 'Pilih toko')) + '</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="' + (open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6') + '"/></svg></div>';
   if (open) h += '<div style="background:#FFFFFF;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.08);margin-top:8px;overflow:hidden"><div style="padding:10px 14px;font-size:12px;color:#5E636A">' + zi('名单上你负责的门店', 'Toko kamu') + '</div>' + own.map(function (x) { return opt(x, false); }).join('') +
     (sup.length ? '<div style="padding:10px 14px;font-size:12px;color:#5E636A;border-top:1px solid #EEECE6">' + zi('今天支援的门店', 'Toko yang dibantu hari ini') + '</div>' + sup.map(function (x) { return opt(x, true); }).join('') : '') +
     '<div onclick="supGo()" style="padding:13px 14px;cursor:pointer;font-weight:700;border-top:1px solid #EEECE6">＋ ' + zi('临时支援其他门店', 'Bantu toko lain') + '</div></div>';
-  h += '<div style="font-size:12px;color:#5E636A;margin:10px 2px 16px;line-height:1.5">' + zi('默认空着，一定要自己选。' + ((k === 'report' || k === 'kunci') ? '已经有同事交过的店，点进去只能查看。' : ''), 'Wajib pilih sendiri.' + ((k === 'report' || k === 'kunci') ? ' Toko yang sudah dikirim rekan hanya bisa dilihat.' : '')) + '</div>';
+  h += '<div style="font-size:12px;color:#5E636A;margin:10px 2px 16px;line-height:1.5">' + zi('默认空着，一定要自己选。灰色的店今天已经交过，点进去看交了什么。', 'Wajib pilih sendiri. Toko abu-abu sudah dikirim hari ini, ketuk untuk lihat isinya.') + '</div>';
   if (!cur) return h + '<button class="btn" disabled style="background:#D6D6D2;color:#6B7076">' + zi('先选门店', 'Pilih toko dulu') + '</button></div>';
-  if ((k === 'report' || k === 'kunci') && cur.done) return h + '<button class="btn" style="' + BK + '" onclick="doneGo(\'' + esc(cur.id) + '\')">' + zi('查看', 'Lihat') + '</button></div>';
   return h + '<button class="btn" style="' + BK + '" onclick="actStart(\'' + esc(cur.id) + '\',' + (sup.some(function (x) { return x.id === cur.id; }) ? 'true' : 'false') + ')">' + zi('确认，开始' + (k === 'kunci' ? '拍照' : '填写'), 'Konfirmasi, mulai ' + (k === 'kunci' ? 'foto' : 'isi')) + '</button></div>';
 };
-function doneNote(k, x) {
-  var kn = k === 'kunci';
-  return '<div style="background:#FFFFFF;border-radius:16px;padding:22px 16px;text-align:center;margin-bottom:12px"><div style="width:60px;height:60px;border-radius:99px;background:#FDCD17;margin:0 auto 12px;display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' +
-    '<div style="font-size:19px;font-weight:800">' + zi('今天的' + itFull(k) + '已' + (kn ? '拍' : '提交'), itFull(k) + ' hari ini sudah ' + (kn ? 'difoto' : 'dikirim')) + '</div>' +
-    '<div style="margin-top:8px">' + zi('由 <b>' + esc(x.done.name) + '</b> 在 ' + x.done.time + ' ' + (kn ? '拍' : '提交'), 'oleh <b>' + esc(x.done.name) + '</b> pukul ' + x.done.time) + '</div>' +
-    '<div style="font-size:12px;color:#5E636A;margin-top:6px">' + esc(x.name) + ' · ' + (kn ? zi('每家店每天一张，你不用再拍', 'Satu foto per toko per hari, kamu tidak perlu foto lagi') : zi('每家店每天一份，你不用再填', 'Satu laporan per toko per hari, kamu tidak perlu isi lagi')) + '</div></div>';
+// ---------- 「今天已提交」页（12/21 Victory 定）：上面谁、几点、哪家店；中间交了什么（只读）；下面能做什么 ----------
+function ddmm(d) { return d ? d.slice(8, 10) + '/' + d.slice(5, 7) : ''; }   // 22/12
+function mdZh(d) { return d ? d.slice(5, 7) + '/' + d.slice(8, 10) : ''; }   // 12/22
+function editByTxt(d) { return zi(mdZh(d) + ' 05:00 前可以修改，改动会留记录', 'Bisa diubah sebelum ' + ddmm(d) + ' pukul 05:00, perubahan akan tercatat'); }
+function dnRow(a, b) { return '<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #EEECE6;font-size:14px"><span style="color:#5E636A">' + a + '</span><span style="text-align:right">' + b + '</span></div>'; }
+function dnPhotos(list) { list = (list || []).filter(Boolean); return list.length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + list.map(function (p) { return '<img src="' + esc(p) + '" onclick="recBig(this.src)" style="width:72px;height:72px;object-fit:cover;border-radius:8px;cursor:zoom-in">'; }).join('') + '</div>' : ''; }
+function phGone() { return '<div style="font-size:12px;color:#6B7076;margin-top:8px">' + zi('照片已过保留期（7 天）', 'Foto sudah lewat masa simpan (7 hari)') + '</div>'; }
+function cekBody(D, gone) {
+  var T = (L === 'zh' ? TX.zh : TX.id).cekT;
+  return '<div style="background:#FFFFFF;border-radius:16px;padding:12px 16px">' + (D.items || []).map(function (it) {
+    var st = it.na ? zi('本店没有', 'Tidak ada di toko ini') + (it.naNote ? ' – ' + esc(it.naNote) : '') : it.ok ? '<b style="color:#146C2E">OK</b>' : '<b style="color:#B42318">' + zi('有问题', 'Ada masalah') + '</b>';
+    var pb = !it.ok && !it.na ? '<div style="font-size:13px;margin-top:4px">' + esc(it.problem) + ' · ' + (it.fixed ? zi('已当场改好', 'Sudah diperbaiki') : zi('改不了', 'Belum bisa diperbaiki') + (it.lapor ? zi('，已报修', ', sudah lapor') : '')) + '</div>' : '';
+    return '<div style="padding:10px 0;border-top:1px solid #EEECE6"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><span>' + esc(T[it.item] || it.item) + '</span><span>' + st + '</span></div>' + pb + (gone ? '' : dnPhotos(it.photos)) + '</div>';
+  }).join('') + (gone ? phGone() : '') + '</div>';
 }
+function svAns(v) { return v === 'Yes' ? zi('有', 'Ya') : v === 'No' ? zi('没有', 'Tidak') : esc(v || '—'); }
+function svAddTxt(a) {
+  var out = [], has = function (v) { return String(v || '').trim() !== ''; };
+  (a.lost || []).forEach(function (r) { if (has(r.product)) out.push(t('q1T') + '：' + esc(r.product) + ' ×' + (r.n || 1)); });
+  (a.ask || []).forEach(function (r) { if (has(r.product)) out.push(t('q2T2') + '：' + esc(r.product) + ' ×' + (r.n || 1)); });
+  (a.quality || []).forEach(function (r) { if (has(r.product)) out.push(t('q4T') + '：' + esc(r.product) + (r.note ? ' – ' + esc(r.note) : '')); });
+  if ((a.factors || []).length) out.push(t('q3T') + '：' + esc(a.factors.join(', ')));
+  ['n1', 'n3', 'n4', 'n6'].forEach(function (k) { if (has(a[k])) out.push(esc(a[k])); });
+  return out.length ? out.map(function (x) { return '<div style="font-size:14px;padding:3px 0">' + x + '</div>'; }).join('') : '<div style="font-size:14px;color:#5E636A">—</div>';
+}
+function svBody(D) {
+  var rows = [[t('q1T'), svAns(D.q1) + (D.q1 === 'Yes' ? '<div style="font-size:13px">' + esc(D.lost) + (D.lostN ? ' · ' + D.lostN : '') + '</div>' : '')], [t('q2T2'), svAns(D.qAsk) + (D.qAsk === 'Yes' ? '<div style="font-size:13px">' + esc(D.ask) + '</div>' : '')],
+    [t('q3T2'), svAns(D.q2) + (D.q2 === 'Yes' ? '<div style="font-size:13px">' + esc(D.comp) + '</div>' : '')], [t('q3T'), svAns(D.q3) + (D.q3 === 'Yes' ? '<div style="font-size:13px">' + esc(D.fac) + (D.facNote ? ' – ' + esc(D.facNote) : '') + '</div>' : '')],
+    [t('q4T'), svAns(D.q4) + (D.q4 === 'Yes' ? '<div style="font-size:13px">' + esc(D.qual) + '</div>' : '')], [t('q6T'), esc(D.idea || '—')]];
+  return '<div style="background:#FFFFFF;border-radius:16px;padding:6px 16px 10px">' + rows.map(function (x) { return '<div style="padding:9px 0;border-top:1px solid #EEECE6"><div style="font-size:12px;color:#5E636A">' + x[0] + '</div><div style="font-size:14px;margin-top:3px">' + x[1] + '</div></div>'; }).join('') + '</div>' +
+    (D.adds || []).map(function (x) { return '<div style="background:#FFFFFF;border-radius:16px;padding:12px 16px;margin-top:10px"><div style="font-weight:700;margin-bottom:6px">' + zi('补充', 'Tambahan') + ' · ' + esc(x.time) + '</div>' + svAddTxt(x.a || {}) + '</div>'; }).join('');
+}
+function repBody(D, gone) {
+  if (D.cannot) return '<div style="background:#FFFFFF;border-radius:16px;padding:14px 16px">' + dnRow(zi('今天营业日报填不了', 'Laporan penutupan tidak bisa diisi hari ini'), '') + dnRow(zi('原因', 'Alasan'), esc(D.cannotReason || '—')) + dnRow(zi('谁报的', 'Oleh'), esc(D.name) + ' · ' + esc(D.time)) + '</div>';
+  var v = D.view || {};
+  return rpView(v) + (gone ? phGone() : '');
+}
+function kunciBody(D, gone) { return gone || !D.photo ? '<div style="background:#FFFFFF;border-radius:16px;padding:14px 16px">' + phGone() + '</div>' : '<div style="background:#FFFFFF;border-radius:16px;padding:8px"><img src="' + esc(D.photo) + '" onclick="recBig(this.src)" style="width:100%;border-radius:10px;display:block;cursor:zoom-in"></div>'; }
+function dnHead(D, k) {
+  return '<div style="background:#FFFFFF;border-radius:16px;padding:16px;margin-bottom:12px;display:flex;gap:12px;align-items:center"><span style="width:44px;height:44px;border-radius:99px;background:#FDCD17;flex:none;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' +
+    '<div style="min-width:0"><div style="font-size:17px;font-weight:800">' + zi('今天已提交', 'Sudah dikirim hari ini') + '</div><div style="font-size:14px;margin-top:3px">' + (D.mine ? zi('你', 'Kamu') : '<b>' + esc(D.name) + '</b>') + ' · ' + esc(D.time) + (k === 'report' && D.editedAt ? zi(' · 最后修改 ', ' · Terakhir diubah ') + esc(D.editedAt) : '') + '</div>' +
+    '<div style="font-size:12px;color:#5E636A;margin-top:2px">' + esc(D.store) + (D.support ? SUP_TAG() : '') + '</div></div></div>';
+}
+function dnNote(txt) { return '<div style="font-size:13px;color:#3c4043;margin:14px 2px 0;line-height:1.5;text-align:center">' + txt + '</div>'; }
+var BACK_TODAY = function () { return '<button class="btn" style="' + BK + ';margin-top:12px" onclick="go(\'home\')">' + zi('返回今天', 'Kembali ke Hari Ini') + '</button>'; };
+var GHOST_TODAY = function () { return '<button class="btn ghost" style="margin-top:10px" onclick="go(\'home\')">' + zi('返回今天', 'Kembali ke Hari Ini') + '</button>'; };
 XV.doneby = function () {
-  var D = S.dn || {}, k = D.item, h = nbTop(itFull(k)) + '<div class="page" style="padding-top:16px">';
-  if (D.loading || !D.r) return h + '<div class="card" style="text-align:center;opacity:.5">' + t('loading') + '</div></div>';
-  var r = D.r, by = k === 'kunci' ? r.done : (r.by || (r.view ? { name: r.view.name, time: r.view.time } : null));
-  h += doneNote(k, { id: D.id, name: D.name, done: { name: String((by && by.name) || '').split(' ')[0], time: (by && by.time) || '' } });
-  if (k === 'kunci') h += r.done && r.done.photo ? '<div style="background:#FFFFFF;border-radius:16px;padding:8px"><img src="' + esc(r.done.photo) + '" style="width:100%;border-radius:10px;display:block"></div>' : '';
-  else { var v = r.view; h += '<div style="background:#FFFFFF;border-radius:16px;padding:14px 16px"><div style="font-weight:700;margin-bottom:6px">' + zi('提交的内容（只能查看）', 'Isi laporan (hanya bisa dilihat)') + '</div>';
-    h += v ? [[zi('现金', 'Tunai'), money(v.cash)], ['QRIS / EDC', money(v.qris)], ['GrabMart', money(v.grab)], [zi('合计', 'Total'), '<b>' + money(v.total) + '</b>'],
-      [zi('进店人数', 'Pengunjung'), v.visitors], [zi('购买人数', 'Pembeli'), v.buyers], [zi('WA 下单', 'Order WA'), v.waOrder], [zi('WA 新增 / 总数', 'WA baru / total'), v.waNew + ' / ' + v.waTotal],
-      [zi('Google 新增 / 总数', 'Google baru / total'), v.googleNew + ' / ' + v.googleTotal], [zi('还没转的现金', 'Tunai belum disetor'), v.cashStatus === 'LEFT' ? money(v.cashLeft) : 'Rp 0']]
-      .map(function (x) { return '<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid #EEECE6;font-size:14px"><span style="color:#5E636A">' + x[0] + '</span><span>' + x[1] + '</span></div>'; }).join('') +
-      ((v.photos || []).length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + v.photos.map(function (p) { return '<img src="' + esc(p) + '" onclick="recBig(this.src)" style="width:72px;height:72px;object-fit:cover;border-radius:8px">'; }).join('') + '</div>' : '')
-      : '<div style="color:#5E636A;font-size:14px">' + zi('这家店今天点了「填不了」', 'Toko ini memilih "Tidak bisa isi" hari ini') + '</div>';
-    h += '</div>'; }
-  return h + '<button class="btn" style="' + BK + ';margin-top:16px" onclick="go(\'home\')">' + zi('返回今天', 'Kembali ke Hari Ini') + '</button></div>';
+  var S0 = S.dn || {}, k = S0.item, h = nbTop(itFull(k)) + '<div class="page" style="padding-top:16px">';
+  if (S0.loading || !S0.r) return h + '<div class="card" style="text-align:center;opacity:.5">' + t('loading') + '</div></div>';
+  var R = S0.r, D = R.done;
+  if (!D) return h + '<div class="card">' + zi('这家店今天还没交', 'Toko ini belum kirim hari ini') + '</div>' + BACK_TODAY() + '</div>';
+  h += dnHead(D, k);
+  var act = function (lbl, fn) { return '<button class="btn" style="' + BK + ';margin-top:12px" onclick="' + fn + '">' + lbl + '</button>'; };
+  var start = 'dnAct(\'' + k + '\')';
+  if (k === 'cek') return h + cekBody(D) + dnNote(zi('每人每店每天一份，不能再交，也不能修改', 'Satu per orang per toko per hari, tidak bisa kirim lagi atau diubah')) + BACK_TODAY() + '</div>';
+  if (k === 'survey') return h + svBody(D) + dnNote(zi('不能重交，可以补充新情况', 'Tidak bisa kirim ulang, tapi bisa tambah info baru')) + act(zi('补充', 'Tambah'), start) + GHOST_TODAY() + '</div>';
+  if (k === 'kunci') return h + kunciBody(D) + dnNote(zi('每店每天一张，不能重拍', 'Satu foto per toko per hari, tidak bisa foto ulang')) + BACK_TODAY() + '</div>';
+  h += repBody(D);
+  if (D.cannot) return h + act(zi('补交营业日报', 'Kirim laporan penutupan'), start) + GHOST_TODAY() + '</div>';
+  if (D.mine) return h + dnNote(editByTxt(R.editBy)) + act(zi('修改', 'Ubah'), start) + GHOST_TODAY() + '</div>';
+  return h + dnNote(zi('只能查看，填错了请告诉 ' + esc(D.name) + ' 修改', 'Hanya bisa dilihat. Kalau ada yang salah, minta ' + esc(D.name) + ' untuk mengubah')) + BACK_TODAY() + '</div>';
 };
+// 已提交页上的「补充 / 修改 / 补交」：用这家店进那一项
+function dnAct(k) {
+  var x = S.dn || {}, D = (x.r && x.r.done) || {};
+  S.act = { item: k, id: x.id, name: x.name, support: !!D.support || !!x.sup, mine: k === 'survey' ? D.time : null };
+  go(k);
+}
 XV.support = function () {
   var P = S.sup || {}, k = P.item, h = nbTop(itFull(k) + zi(' · 临时支援', ' · Bantu toko lain'), "itGo('" + k + "')") + '<div class="page" style="padding-top:14px">';
-  h += '<div style="font-size:13px;color:#3c4043;margin-bottom:12px;line-height:1.55">' + zi('今天去同城别的店帮忙时用。只能选和你自己门店同一个城市的店。选过的店今天会一直留在你的门店列表里，不用再找。', 'Dipakai saat hari ini bantu di toko lain di kota yang sama. Hanya bisa pilih toko di kota yang sama dengan toko kamu. Toko yang sudah dipilih tetap ada di daftar toko kamu hari ini, tidak perlu cari lagi.') + '</div>';
+  h += '<div style="font-size:13px;color:#3c4043;margin-bottom:12px;line-height:1.55">' + zi('今天去同城别的店帮忙时用。只能选和你自己门店同一个城市的店。在这家店交了任何一项以后，今天它会留在你的门店列表里，不用再找。', 'Dipakai saat hari ini bantu di toko lain di kota yang sama. Hanya bisa pilih toko di kota yang sama dengan toko kamu. Setelah kirim salah satu laporan di toko ini, toko ini tetap ada di daftar toko kamu hari ini.') + '</div>';
   if (P.loading) return h + '<div class="card" style="text-align:center;opacity:.5">' + t('loading') + '</div></div>';
   h += '<div style="font-size:12px;font-weight:700;margin:0 2px 6px">' + zi('同城门店 · ', 'Toko di kota yang sama · ') + esc((P.cities || []).join(' · ')) + '</div>' +
     '<div style="background:#FFFFFF;border:2px solid #141414;border-radius:12px;display:flex;align-items:center;gap:8px;padding:0 14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E636A" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input placeholder="' + zi('搜索门店名', 'Cari nama toko') + '" value="' + esc(P.q || '') + '" oninput="S.sup.q=this.value;supList()" style="flex:1;border:0;outline:0;padding:14px 0;font-size:15px;background:transparent"></div>';
   h += '<div id="suplist" style="margin-top:12px">' + supListHtml() + '</div>';
-  h += '<div style="font-size:12px;color:#5E636A;margin:8px 2px 0">' + ((k === 'report' || k === 'kunci') ? zi('已经有同事交过的店，点进去只能查看。', 'Toko yang sudah dikirim rekan hanya bisa dilihat.') : '') + '</div>';
+  h += '<div style="font-size:12px;color:#5E636A;margin:8px 2px 0">' + zi('灰色的店今天已经交过，点进去看交了什么。', 'Toko abu-abu sudah dikirim hari ini, ketuk untuk lihat isinya.') + '</div>';
   var cur = (P.stores || []).filter(function (x) { return x.id === P.sel; })[0];
   h += '<div style="height:150px"></div><div style="position:fixed;left:0;right:0;bottom:0;padding:12px 16px 18px;background:linear-gradient(rgba(242,241,237,0),#F2F1ED 30%);max-width:520px;margin:0 auto">';
   if (!cur) return h + '<button class="btn" disabled style="background:#D6D6D2;color:#6B7076;margin:0">' + zi('先选门店', 'Pilih toko dulu') + '</button></div></div>';
@@ -736,40 +786,42 @@ function supListHtml() {
   var P = S.sup, k = P.item, q = String(P.q || '').trim().toLowerCase(), list = (P.stores || []).filter(function (x) { return !q || String(x.name).toLowerCase().indexOf(q) >= 0; });
   if (!list.length) return '<div class="card" style="color:#5E636A">' + zi(q ? '没有找到这家店' : '同城没有别的门店', q ? 'Toko tidak ditemukan' : 'Tidak ada toko lain di kota yang sama') + '</div>';
   return '<div style="background:#FFFFFF;border-radius:14px;overflow:hidden">' + list.map(function (x, i) {
-    var on = P.sel === x.id, dn = (k === 'report' || k === 'kunci') && x.done, bd = i ? 'border-top:1px solid #EEECE6;' : '';
-    if (dn) return '<div onclick="supView(\'' + esc(x.id) + '\')" style="' + bd + 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 14px;cursor:pointer;background:#FAFAF8"><div><div style="font-size:15px;color:#6B7076;font-weight:700">' + esc(x.name) + '</div><div style="font-size:12px;color:#5E636A;margin-top:3px">' + esc(x.done.name) + ' ' + x.done.time + zi(' 已' + (k === 'kunci' ? '拍' : '交') + ' · 点进去只能查看', (k === 'kunci' ? ' sudah foto' : ' sudah kirim') + ' · hanya bisa dilihat') + '</div></div><span style="font-size:12px;border:1px solid #D6D6D2;border-radius:99px;padding:3px 10px;color:#3c4043;white-space:nowrap">' + zi('查看', 'Lihat') + '</span></div>';
+    var on = P.sel === x.id, dn = dnOf(x, k), bd = i ? 'border-top:1px solid #EEECE6;' : '';
+    if (dn) return '<div onclick="supView(\'' + esc(x.id) + '\')" style="' + bd + 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 14px;cursor:pointer;background:#FAFAF8"><div><div style="font-size:15px;color:#6B7076;font-weight:700">' + esc(x.name) + '</div><div style="margin-top:3px">' + pkStatus(x, k) + '</div></div><span style="color:#8A8F96;font-size:18px">›</span></div>';
     return '<div onclick="S.sup.sel=\'' + esc(x.id) + '\';render()" style="' + bd + 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 14px;cursor:pointer;' + (on ? 'background:#FFF1BE;' : '') + '"><div><div style="font-size:15px;font-weight:700">' + esc(x.name) + '</div>' +
       ((k === 'report' || k === 'kunci') ? '<div style="margin-top:3px">' + pkStatus(x, k) + '</div>' : '') + '</div>' + (on ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '</div>';
   }).join('') + '</div>';
 }
 function supList() { var el = document.getElementById('suplist'); if (el) el.innerHTML = supListHtml(); }
-// ---------- 点进任何一项：先确认门店（每次都要） ----------
+// ---------- 点进任何一项：先确认门店（每次都要）；只负责一家店、今天已经交过 → 直接看「今天已提交」 ----------
 function itGo(k) {
   S.pk = { item: k, loading: 1, sel: null }; S.view = 'pick'; render(); window.scrollTo(0, 0);
-  api('pickStores', [S.sess.token, k]).then(function (r) { if (!S.pk || S.pk.item !== k) return; S.pk = { item: k, own: r.own || [], support: r.support || [], sel: null }; render(); })
+  api('pickStores', [S.sess.token, k]).then(function (r) { if (!S.pk || S.pk.item !== k) return; S.pk = { item: k, own: r.own || [], support: r.support || [], sel: null };
+    if (S.pk.own.length === 1 && !S.pk.support.length && dnOf(S.pk.own[0], k)) return doneGo(k, S.pk.own[0].id);
+    render(); })
     .catch(function () { toast(t('err')); go('home'); });
 }
 // 确认了门店 → 进那一项（S.act 记住这一项用哪家店；照片水印上的门店也用它）
 function actStart(id, sup) {
   var P = S.pk || {}, all = (P.own || []).concat(P.support || []), x = all.filter(function (y) { return y.id === id; })[0] || { id: id, name: id };
-  S.act = { item: P.item, id: x.id, name: x.name, support: !!sup, mine: x.mine || null };
+  S.act = { item: P.item, id: x.id, name: x.name, support: !!sup, mine: null };
   var v = P.item === 'kunci' ? 'kunci' : P.item;
   if (P.item === 'cek') S.ck = null;   // 草稿按门店存：换了门店就读那家店自己的草稿
   go(v);
 }
-// ---------- 同事已交（营业日报 / 离店锁门）：只能查看 ----------
-function doneGo(id) {
-  var P = S.pk || {}, all = (P.own || []).concat(P.support || []).concat((S.sup && S.sup.stores) || []), x = all.filter(function (y) { return y.id === id; })[0] || { id: id, name: id };
-  S.dn = { item: P.item || (S.sup && S.sup.item), id: x.id, name: x.name, loading: 1 }; S.view = 'doneby'; render(); window.scrollTo(0, 0);
-  var k = S.dn.item;
-  (k === 'kunci' ? api('kunciInfo', [S.sess.token, { storeId: x.id }]) : api('reportInfo', [S.sess.token, { storeId: x.id }])).then(function (r) { if (!S.dn || S.dn.id !== x.id) return; S.dn.loading = 0; S.dn.r = r; render(); }).catch(function () { toast(t('err')); go('home'); });
+// ---------- 今天已提交（四项都用）：doneInfo 拿这家店今天交的内容 ----------
+function doneGo(k, id) {
+  var P = S.pk || {}, all = (P.own || []).concat(P.support || []).concat((S.sup && S.sup.stores) || []), x = all.filter(function (y) { return y.id === id; })[0] || { id: id, name: (S.act && S.act.id === id && S.act.name) || id };
+  S.dn = { item: k, id: x.id, name: x.name, sup: !!x.support, loading: 1 }; S.view = 'doneby'; render(); window.scrollTo(0, 0);
+  api('doneInfo', [S.sess.token, { item: k, storeId: x.id }]).then(function (r) { if (!S.dn || S.dn.id !== x.id || S.dn.item !== k) return; if (!r || !r.ok) { toast(t('err')); return go('home'); } S.dn.loading = 0; S.dn.r = r; S.dn.name = r.store || S.dn.name; render(); }).catch(function () { toast(t('err')); go('home'); });
 }
 // ---------- 临时支援：只能选同城门店（和名单上的店同一个城市），不含自己名单上的、不含测试店 ----------
 function supGo() {
   var k = (S.pk && S.pk.item) || 'cek'; S.sup = { item: k, loading: 1, q: '', sel: null }; S.view = 'support'; render(); window.scrollTo(0, 0);
   api('supportList', [S.sess.token, k]).then(function (r) { if (!S.sup || S.sup.item !== k) return; S.sup.loading = 0; S.sup.stores = r.stores || []; S.sup.cities = r.cities || []; render(); }).catch(function () { toast(t('err')); go('home'); });
 }
-function supView(id) { S.pk = S.pk || {}; S.pk.item = S.sup.item; doneGo(id); }
+function supView(id) { S.pk = S.pk || {}; S.pk.item = S.sup.item; doneGo(S.sup.item, id); }
+// 选了支援门店：只检查能不能选（同城），不记下来；在这家店真的交了一项才算今天支援（12/21 Victory 定）
 function supConfirm() {
   var P = S.sup, x = (P.stores || []).filter(function (y) { return y.id === P.sel; })[0]; if (!x) return;
   busy(t('sending'));
@@ -780,7 +832,7 @@ function supConfirm() {
 function kcEnter() { S.kc = { ph: {}, phN: {} }; S.kcInfo = null; api('kunciInfo', [S.sess.token, { storeId: aSid() }]).then(function (r) { S.kcInfo = r; if (S.view === 'kunci') render(); }).catch(function () {}); }
 XV.kunci = function () {
   var I = S.kcInfo, h = nbTop(itFull('kunci')) + '<div class="page" style="padding-top:16px">';
-  if (I && I.done) return h + doneNote('kunci', { id: aSid(), name: aName(), done: { name: String(I.done.name || '').split(' ')[0], time: I.done.time } }) + '<button class="btn" style="' + BK + '" onclick="go(\'home\')">' + zi('返回今天', 'Kembali ke Hari Ini') + '</button></div>';
+  if (I && I.done) { setTimeout(function () { if (S.view === 'kunci') doneGo('kunci', aSid()); }, 0); return h + '<div class="card" style="text-align:center;opacity:.5">' + t('loading') + '</div></div>'; }
   h += '<div style="background:#FFFFFF;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><span style="display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l1.5-5h13L20 10"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg><b>' + esc(aName()) + '</b>' + (S.act && S.act.support ? SUP_TAG() : '') + '</span><span style="font-size:12px;color:#5E636A">' + zi('已确认门店', 'Toko sudah dikonfirmasi') + '</span></div>';
   var list = phList('kc.lock'), ph = list[0], inp = '<input id="f_kc_lock" type="file" accept="image/*" capture="environment" data-step="kc.lock" data-hint="' + esc(phHint('kc.lock')) + '" style="display:none" onchange="' + oc('phPick', '__I__', 'kc.lock', 1).replace('&quot;__I__&quot;', 'this').replace("'__I__'", 'this') + '">';
   if (!ph) {   // 还没拍：取景框 + 快门（点了打开页面内相机，只能现场拍）
@@ -801,13 +853,15 @@ function kcSend() {
   busy(t('sending'));
   api('submitKunci', [S.sess.token, { storeId: aSid(), photo: phIds('kc.lock')[0], geo: geoArg() }], 2).then(function (r) { busy();
     if (!r || !r.ok) return toast(r && r.err === 'NO_GEO' ? zi('要打开定位才能提交', 'Aktifkan lokasi untuk mengirim') : t('err'));
-    if (r.dup) { toast(zi('同事已经拍过了', 'Rekan sudah foto')); return go('home'); }
-    S.kc = null; afterStep(zi('离店锁门已拍', 'Foto kunci toko terkirim'), r.time + ' · ' + esc(r.store), null);
+    if (r.dup) { toast(zi('同事已经拍过了', 'Rekan sudah foto')); return doneGo('kunci', aSid()); }
+    // 拍完可以分享到 WhatsApp 群（12/21 Victory 定）：日期、门店、谁锁的门、几点 + 锁门照片
+    var src = shPhSrc(phList('kc.lock')).slice(0, 1), txt = kunciText(r);
+    S.kc = null; afterStep(zi('离店锁门已拍', 'Foto kunci toko terkirim'), r.time + ' · ' + esc(r.store), txt, function () { return Promise.all(src.map(function (u) { return shBlob(u).then(function (b) { return shFile(b, 'kunci.jpg'); }).catch(function () { return null; }); })); });
   }).catch(function () { busy(); toast(t('err')); });
 }
 // ---------- 我的记录（取代「我的考勤」）：月历按 GreatDay 有没有上班打卡；点某天看 GreatDay 三格 + 我在 LK Toko 做的 ----------
-function recLoad(ym) { S.rc = S.rc || {}; S.rc.loading = 1; api('recMonth', [S.sess.token, ym || null]).then(function (r) { S.rc.m = r; S.rc.loading = 0; if (S.view === 'rec') render(); }).catch(function () { S.rc.loading = 0; toast(t('err')); }); }
-function recDayLoad(d) { S.rc.sel = d; S.rc.day = null; render(); api('recDay', [S.sess.token, d]).then(function (r) { if (S.rc.sel !== d) return; S.rc.day = r; if (S.view === 'rec') render(); }).catch(function () { toast(t('err')); }); }
+function recLoad(ym) { S.rc = S.rc || {}; S.rc.loading = 1; api('recMonth', [S.sess.token, ym || null]).then(function (r) { S.rc.m = r; S.rc.loading = 0; if (!ym && !S.rc.sel && r.today) return recDayLoad(r.today); if (S.view === 'rec') render(); }).catch(function () { S.rc.loading = 0; toast(t('err')); }); }
+function recDayLoad(d) { S.rc.sel = d; S.rc.day = null; if (S.view === 'rec') render(); api('recDay', [S.sess.token, d]).then(function (r) { if (S.rc.sel !== d) return; S.rc.day = r; if (S.view === 'rec') render(); }).catch(function () { toast(t('err')); }); }
 var RK = { cek: IT.cek, survey: IT.survey, report: IT.report, kunci: IT.kunci, task: { zh: '门店任务', id: 'Tugas toko' }, ca: { zh: '检核整改', id: 'Perbaikan' } };
 function vRec() {
   var R = S.rc || {}, M = R.m, zh = L === 'zh', h = '<div class="page"><button class="back" onclick="go(\'saya\')">' + t('back') + '</button><h2 style="margin:4px 0 10px">' + zi('我的记录', 'Riwayat saya') + '</h2>';
@@ -815,14 +869,14 @@ function vRec() {
   var ym = M.ym, y = +ym.slice(0, 4), m = +ym.slice(5, 7);
   h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><select class="in" style="width:auto;margin:0;border:1.5px solid #141414;border-radius:99px;padding:8px 14px;font-weight:700;background:#FFFFFF" onchange="S.rc.sel=null;S.rc.day=null;recLoad(this.value)">' + (M.months || [ym]).map(function (x) { return '<option value="' + x + '"' + (x === ym ? ' selected' : '') + '>' + (zh ? x.slice(0, 4) + ' 年 ' + (+x.slice(5)) + ' 月' : MON_ID[+x.slice(5) - 1] + ' ' + x.slice(0, 4)) + '</option>'; }).join('') + '</select><span style="font-size:12px;color:#5E636A">' + zi('点日期看当天', 'Ketuk tanggal untuk lihat') + '</span></div>';
   h += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">' + [[zi('本月已上班', 'Sudah masuk'), M.stats.in], [itShort('cek'), M.stats.cek], [itShort('survey'), M.stats.survey]].map(function (x) { return '<div class="card" style="margin:0;padding:10px;text-align:center"><div style="font-size:11px;color:#5E636A">' + x[0] + '</div><b style="font-size:20px">' + x[1] + '</b> <span style="font-size:11px;color:#5E636A">' + zi('天', 'hari') + '</span></div>'; }).join('') + '</div>';
-  var first = new Date(Date.UTC(y, m - 1, 1)), lead = (first.getUTCDay() + 6) % 7, dim = new Date(Date.UTC(y, m, 0)).getUTCDate(), prevDim = new Date(Date.UTC(y, m - 1, 0)).getUTCDate(), inSet = {}; (M.inDays || []).forEach(function (d) { inSet[d] = 1; });
+  var first = new Date(Date.UTC(y, m - 1, 1)), lead = (first.getUTCDay() + 6) % 7, dim = new Date(Date.UTC(y, m, 0)).getUTCDate(), prevDim = new Date(Date.UTC(y, m - 1, 0)).getUTCDate(), inSet = {}; (M.inDays || []).concat(M.actDays || []).forEach(function (d) { inSet[d] = 1; });   // 绿色 = 这天有上班（GreatDay）或有提交记录
   var wk = zh ? ['一', '二', '三', '四', '五', '六', '日'] : ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'], cells = [];
   for (var i = 0; i < lead; i++) cells.push('<div style="padding:8px 0;color:#ccc">' + (prevDim - lead + 1 + i) + '</div>');
   for (var d = 1; d <= dim; d++) { var ds = ym + '-' + ('0' + d).slice(-2), on = inSet[ds], fut = ds > M.today, td = ds === M.today, sel = R.sel === ds;
-    cells.push('<div onclick="' + (fut ? '' : 'recDayLoad(\'' + ds + '\')') + '" style="padding:8px 0;border-radius:8px;cursor:' + (fut ? 'default' : 'pointer') + ';' + (sel ? 'background:#141414;color:#FDCD17;font-weight:800;' : on ? 'background:#E3F3E6;color:#1E8E3E;font-weight:700;' : fut ? 'color:#8A8F96;' : 'background:#FFFFFF;box-shadow:inset 0 0 0 1px #DADCE0;') + (td && !sel ? 'box-shadow:inset 0 0 0 2px #141414;' : '') + '">' + d + '</div>'); }
+    cells.push('<div onclick="' + (fut ? '' : 'recDayLoad(\'' + ds + '\')') + '" style="padding:8px 0;border-radius:8px;cursor:' + (fut ? 'default' : 'pointer') + ';' + (sel ? 'background:#141414;color:#FDCD17;font-weight:800;' : on ? 'background:#E3F3E6;color:#146C2E;font-weight:700;' : fut ? 'color:#8A8F96;' : 'background:#FFFFFF;box-shadow:inset 0 0 0 1px #DADCE0;') + (td && !sel ? 'box-shadow:inset 0 0 0 2px #141414;' : '') + '">' + d + '</div>'); }
   var tail = (7 - cells.length % 7) % 7; for (var j = 1; j <= tail; j++) cells.push('<div style="padding:8px 0;color:#ccc">' + j + '</div>');
   h += '<div class="card"><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:13px">' + wk.map(function (w) { return '<div style="font-size:11px;color:#5E636A">' + w + '</div>'; }).join('') + cells.join('') + '</div>' +
-    '<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#5E636A;margin-top:10px"><span><i style="display:inline-block;width:10px;height:10px;background:#e6f4ea;border-radius:3px"></i> ' + zi('已上班（GreatDay 有上班打卡）', 'Sudah masuk (ada absen masuk di GreatDay)') + '</span><span><i style="display:inline-block;width:10px;height:10px;background:#fff;border:1px solid #ddd;border-radius:3px"></i> ' + zi('没有上班打卡', 'Tidak ada absen masuk') + '</span><span><i style="display:inline-block;width:10px;height:10px;box-shadow:inset 0 0 0 2px #141414;border-radius:3px"></i> ' + zi('今天', 'Hari ini') + '</span></div></div>';
+    '<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#5E636A;margin-top:10px"><span><i style="display:inline-block;width:10px;height:10px;background:#E3F3E6;box-shadow:inset 0 0 0 1px #146C2E;border-radius:3px"></i> ' + zi('绿色 = 这天有上班或有提交记录', 'Hijau = hari ini ada absen masuk atau ada kiriman') + '</span><span><i style="display:inline-block;width:10px;height:10px;background:#fff;border:1px solid #ddd;border-radius:3px"></i> ' + zi('都没有', 'Tidak ada keduanya') + '</span><span><i style="display:inline-block;width:10px;height:10px;box-shadow:inset 0 0 0 2px #141414;border-radius:3px"></i> ' + zi('今天', 'Hari ini') + '</span></div></div>';
   if (R.sel) {
     var D = R.day;
     h += '<div style="font-weight:800;margin:12px 2px 6px">' + dayLong(R.sel) + '</div>';
@@ -830,12 +884,26 @@ function vRec() {
     h += gdBox(D.gd, '', zi('考勤来自 GreatDay', 'Absen dari GreatDay'));
     h += '<div style="font-weight:700;margin:12px 2px 6px">' + zi('我在 LK Toko 做的', 'Yang saya kerjakan di LK Toko') + '</div><div class="card" style="padding:0;overflow:hidden">' + (D.list.length ? D.list.map(function (x) {
       var nm = (RK[x.k] ? (zh ? RK[x.k].zh : RK[x.k].id) : x.k) + (x.title ? ' · ' + esc(x.title) : '') + (x.k === 'report' && x.cannot ? zi('（填不了）', ' (tidak bisa isi)') : '');
-      return '<div style="padding:12px 14px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + nm + (x.support ? ' <span style="font-size:11px;background:#e8f0fe;color:#1a56b8;border-radius:6px;padding:1px 6px">' + zi('支援', 'Bantuan') + '</span>' : '') + '</b><span style="color:#5E636A">' + esc(x.time) + '</span></div>' + (x.store ? '<div style="font-size:12px;color:#5E636A">' + esc(x.store) + '</div>' : '') +
+      if (x.id) return '<div onclick="recItemGo(\'' + x.k + '\',\'' + esc(x.id) + '\')" style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer"><div style="min-width:0"><b>' + nm + (x.support ? SUP_TAG() : '') + '</b>' + (x.store ? '<div style="font-size:12px;color:#5E636A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(x.store) + '</div>' : '') + '</div><span style="color:#5E636A;white-space:nowrap">' + esc(x.time) + ' <span style="color:#8A8F96;font-size:17px">›</span></span></div>';
+      return '<div style="padding:12px 14px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + nm + '</b><span style="color:#5E636A">' + esc(x.time) + '</span></div>' + (x.store ? '<div style="font-size:12px;color:#5E636A">' + esc(x.store) + '</div>' : '') +
         ((x.photos || []).length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + x.photos.map(function (p) { return '<img src="' + esc(p) + '" onclick="recBig(this.src)" style="width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:zoom-in">'; }).join('') + '</div>' : '') + '</div>';
-    }).join('') : '<div style="padding:14px;color:#5E636A">' + zi('这天在 LK Toko 没有记录', 'Tidak ada catatan di LK Toko') + '</div>') + '</div><div style="font-size:12px;color:#5E636A;margin:6px 2px">' + zi('照片保留近 7 天，点开看大图', 'Foto disimpan 7 hari terakhir, ketuk untuk lihat besar') + '</div>';
+    }).join('') : '<div style="padding:14px;color:#5E636A">' + zi('这天在 LK Toko 没有记录', 'Tidak ada catatan di LK Toko') + '</div>') + '</div><div style="font-size:12px;color:#5E636A;margin:6px 2px">' + zi('点一条看交了什么；照片保留 7 天', 'Ketuk untuk lihat isinya; foto disimpan 7 hari') + '</div>';
   }
   return h + '</div>';
 }
+// 我的记录 · 点开一条：交了什么（只读）；照片超过 7 天写「已过保留期」
+function recItemGo(k, id) {
+  S.ri2 = { k: k, id: id, loading: 1 }; S.view = 'recitem'; render(); window.scrollTo(0, 0);
+  api('recItem', [S.sess.token, { k: k, id: id }]).then(function (r) { if (!S.ri2 || S.ri2.id !== id) return; if (!r || !r.ok) { toast(t('err')); return go('rec'); } S.ri2.loading = 0; S.ri2.r = r; render(); }).catch(function () { toast(t('err')); go('rec'); });
+}
+XV.recitem = function () {
+  var I = S.ri2 || {}, k = I.k, h = '<div class="page"><button class="back" onclick="S.view=\'rec\';render()">' + t('back') + '</button><h2 style="margin:4px 0 10px">' + itFull(k) + '</h2>';
+  if (I.loading || !I.r) return h + '<div class="card" style="text-align:center;opacity:.5">' + t('loading') + '</div></div>';
+  var D = I.r, gone = !!D.photoGone;
+  h += '<div style="background:#FFFFFF;border-radius:16px;padding:14px 16px;margin-bottom:12px"><div style="font-weight:800">' + dayLong(D.date) + ' · ' + esc(D.time) + (k === 'report' && D.editedAt ? ' <span style="font-size:12px;font-weight:400;background:#F0EEE6;border-radius:6px;padding:1px 6px">' + zi('已修改 ', 'Sudah diubah ') + esc(D.editedAt) + '</span>' : '') + '</div><div style="font-size:13px;color:#5E636A;margin-top:3px">' + esc(D.store) + (D.support ? SUP_TAG() : '') + '</div></div>';
+  h += k === 'cek' ? cekBody(D, gone) : k === 'survey' ? svBody(D) : k === 'report' ? repBody(D, gone) : kunciBody(D, gone);
+  return h + '</div>';
+};
 function recBig(src) { var d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#000;z-index:99;display:flex;align-items:center;justify-content:center'; d.innerHTML = '<img src="' + src + '" style="max-width:100%;max-height:100%">'; d.onclick = function () { d.remove(); }; document.body.appendChild(d); }
 // ---------- 我的：我的记录（新）/ 我的门店 / 我的备用金 / 帮助；不放通知、不放我的销售（以后再加回） ----------
 function sayaRows(H) {
@@ -2038,6 +2106,10 @@ function closeText(c) {
   return a.join('\n');
 }
 
+function kunciText(r) {
+  var d = (S.home && S.home.today && S.home.today.date) || '';
+  return ['KUNCI TOKO', 'Tanggal: ' + (d ? dmy(d) : '-'), 'Toko: ' + (r.store || aName()), 'Dikunci oleh: ' + (S.sess.user.fullName || S.sess.user.nick || ''), 'Jam: ' + (r.time || ''), 'Foto kunci terlampir'].join('\n');
+}
 // ---------- 每一步做完：✓ Selesai. Langkah berikutnya ----------
 function afterStep(title, sub, share, job) {
   busy(t('loading'));
@@ -2064,7 +2136,7 @@ function ckEnter() {
     S.ck.ph = S.ck.ph || {}; for (var k in S.ck.ph) S.ck.ph[k] = S.ck.ph[k].filter(function (s) { return s.st === 'ok'; });
   }
   if (S.ci) return;
-  api('cekInfo', [S.sess.token, { storeId: aSid() }]).then(function (r) { if (!r.ok) { toast(t('err')); return go('home'); } S.ci = r; if (r.done) { dDel('cek'); S.ck = null; S.ci = null; return go('home'); } if (S.view === 'cek') render(); })
+  api('cekInfo', [S.sess.token, { storeId: aSid() }]).then(function (r) { if (!r.ok) { toast(t('err')); return go('home'); } S.ci = r; if (r.done) { dDel('cek'); S.ck = null; S.ci = null; return doneGo('cek', aSid()); } if (S.view === 'cek') render(); })
     .catch(function () { S.ci = { ok: true, front: 'opened', cashAsk: null }; if (S.view === 'cek') render(); });
 }
 function ckScreens() { var a = []; if (S.ci && S.ci.cashAsk) a.push('cash'); CK_ITEMS.forEach(function (k) { a.push(k); }); a.push('rev'); return a; }
@@ -2200,6 +2272,7 @@ function svNew2() { return { a: { lost: [], ask: [], quality: [], factors: [] },
 function svEnter() {
   S.svApp = !!(S.act && S.act.item === 'survey' && S.act.mine);   // #132：这家店我今天已经交过 → 补充
   var d = dLoad(S.svApp ? 'svadd' : 'sv'); S.sv = d && d.a ? d : svNew2(); S.sv.bad = {}; skuLoad();
+  S.svFor = (S.home && S.home.today && S.home.today.date) || null;   // 补充只能当天：打开时的营业日，过了 05:00 再交会被挡
 }
 function svSave() { dSave(S.svApp ? 'svadd' : 'sv', S.sv); }
 function svSet(path, v) { var o = S.sv.a, k = path.split('.'); for (var i = 0; i < k.length - 1; i++) o = o[k[i]]; o[k[k.length - 1]] = v; svSave(); }
@@ -2278,8 +2351,9 @@ function svSend() {
   S.sv.bad = bad;
   if (Object.keys(bad).length) { render(); var el = document.getElementById(Object.keys(bad)[0]); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   busy(t('sending'));
-  api('submitSurvey', [S.sess.token, { storeId: aSid(), early: false, append: S.svApp, a: a, startedAt: S.sv.startedAt }], 2).then(function (r) {
+  api('submitSurvey', [S.sess.token, { storeId: aSid(), early: false, append: S.svApp, forDate: S.svApp ? S.svFor : null, a: a, startedAt: S.sv.startedAt }], 2).then(function (r) {
     busy();
+    if (!r.ok && r.err === 'DAY_CLOSED') { dDel('svadd'); S.sv = null; toast(zi('已过补充时间，不能补充', 'Sudah lewat batas waktu, tidak bisa ditambah')); return go('home'); }
     if (!r.ok) return toast(r.err === 'EMPTY' ? t('svAddEmpty') : r.err === 'INCOMPLETE' ? t('svErr2') : t('err'));
     dDel(S.svApp ? 'svadd' : 'sv'); var app = S.svApp; S.sv = null;
     afterStep(app ? t('svAddDone') : t('svDone'), r.time);
@@ -2347,11 +2421,11 @@ XV.report = function () {
   var h = pageTop(t('stepN').report) + stLine();
   if (!S.ri || !S.rp) return h + '<div class="card">' + t('loading') + '</div></div>';
   var R = S.ri;
-  if (R.by) return h + '<div class="info" style="margin:0 0 10px">' + t('sendBy')(esc(R.by.name), R.by.time) + '</div>' + (R.view ? rpView(R.view) : '') + '<button class="btn ghost" onclick="go(\'home\')">' + t('back') + '</button></div>';
+  if (R.by && R.view) { setTimeout(function () { if (S.view === 'report') doneGo('report', aSid()); }, 0); return h + '<div class="card">' + t('loading') + '</div></div>'; }   // 同事交了 → 今天已提交（只能看）
   if (S.rpCan) return h + rpCannotForm() + '</div>';
   var r = S.rp, e = r.err, i = r.i, tabs = [t('rpS1'), t('rpS2'), t('rpS3'), t('rpS4'), t('rpRev')];
   var top = '<div style="display:flex;gap:4px;margin:0 0 12px">' + tabs.map(function (x, n) { return '<div style="flex:1;height:6px;border-radius:3px;background:' + (n <= i ? '#000' : '#e6e4df') + '"></div>'; }).join('') + '</div>' +
-    (r.edit ? '<div class="info" style="margin:0 0 10px">' + t('rpEditUntil') + '</div>' : '');
+    (r.edit ? '<div class="info" style="margin:0 0 10px">' + editByTxt(R.editBy) + '</div>' : '');
   var nav = function (lbl, fn) { return '<div style="display:flex;gap:10px;margin-top:16px">' + (i > 0 ? '<button class="btn ghost" style="flex:1;margin:0" onclick="rpGo(' + (i - 1) + ')">' + t('prevB') + '</button>' : '') + '<button class="btn" style="flex:2;margin:0" onclick="' + fn + '">' + lbl + '</button></div>'; };
   var can = !r.edit ? '<div style="text-align:center;margin-top:16px"><a href="#" style="color:var(--r);font-weight:600" onclick="S.rpCan={};render();return false">' + t('cannotL') + ' ›</a></div>' : '';
   var b = '';
@@ -2404,8 +2478,9 @@ function rpSend() {
   var r = S.rp, c = r.cash;
   busy(t('sending'));
   api('submitReport', [S.sess.token, { storeId: aSid(), sales: r.sales, salesPhotos: phIds('rp.pos'), cust: r.cust, fans: r.fans,
-    cash: c.status === 'LEFT' ? { status: 'LEFT', amount: n0(c.amount), reason: c.reason, note: c.note || '', when: c.when } : { status: 'ALL' }, startedAt: r.startedAt }], 2).then(function (x) {
+    cash: c.status === 'LEFT' ? { status: 'LEFT', amount: n0(c.amount), reason: c.reason, note: c.note || '', when: c.when } : { status: 'ALL' }, startedAt: r.startedAt, forDate: r.edit && S.ri ? S.ri.date : null }], 2).then(function (x) {
     busy();
+    if (!x.ok && x.err === 'DAY_CLOSED') { dDel('rp'); S.rp = null; S.ri = null; toast(zi('已过修改时间，不能修改', 'Sudah lewat batas waktu, tidak bisa diubah')); return go('home'); }
     if (!x.ok) { if (x.err === 'INCOMPLETE') { var it = (x.items || [])[0], map = { sales: 0, photos: 0, cust: 1, buyers: 1, fans: 2, cash: 3 }; S.rp.err = it === 'buyers' ? t('rpBuyErr') : t('fixRed'); return rpGo(map[it] || 0); }
       return toast(x.err === 'NOT_OPEN' ? t('err') : x.err === 'ALREADY_OUT' ? t('err') : t('err')); }
     var edited = r.edit, pos = shPhSrc(r.ph['rp.pos']); dDel('rp'); S.rp = null; S.ri = null;
