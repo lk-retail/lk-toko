@@ -604,12 +604,12 @@ function itCell(k, H) {
   if (k === 'cek' || k === 'survey') { var x = I[k]; done = !!x; sub = x ? x.time : IT[k].go[zh ? 0 : 1]; }
   else { var R = I[k]; if (!R.total) sub = IT[k].go[zh ? 0 : 1];
     else if (multi) { done = R.done === R.total; sub = k === 'report' ? zi(R.done + '/' + R.total + ' 家已交', R.done + '/' + R.total + ' toko sudah kirim') : zi(R.done + '/' + R.total + ' 家已拍', R.done + '/' + R.total + ' toko sudah foto'); red = !done; }
-    else { var s0 = R.stores[0]; done = !!(s0 && s0.time); sub = done ? (s0.name ? esc(s0.name) + ' ' : '') + s0.time : IT[k].go[zh ? 0 : 1]; } }
+    else { var s0 = R.stores[0]; done = !!(s0 && s0.time); sub = done ? (s0.name ? '<span style="display:block;overflow-wrap:anywhere">' + esc(s0.name) + '</span>' : '') + s0.time : IT[k].go[zh ? 0 : 1]; } }
   var ring = done ? '<span style="width:38px;height:38px;border-radius:99px;background:#1E8E3E;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>'
     : '<span style="width:38px;height:38px;border-radius:99px;background:#FFFFFF;border:1.5px dashed #141414;box-sizing:border-box;display:flex;align-items:center;justify-content:center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + IT_IC[k] + '</svg></span>';
   var col = done ? '#1E8E3E' : red ? 'var(--r)' : '#141414';
   return '<a href="#" onclick="itGo(\'' + k + '\');return false" style="display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 2px;border-radius:12px;text-decoration:none;color:#141414;text-align:center;min-height:96px;box-sizing:border-box">' + ring +
-    '<b style="font-size:12px;line-height:1.25;min-height:30px;display:flex;align-items:center">' + itShort(k) + '</b><span style="font-size:11px;color:' + col + ';font-weight:700">' + sub + '</span></a>';
+    '<b style="font-size:12px;line-height:1.25;min-height:30px;display:flex;align-items:center">' + itShort(k) + '</b><span style="font-size:11px;color:' + col + ';font-weight:700;max-width:100%;overflow-wrap:anywhere;line-height:1.3">' + sub + '</span></a>';
 }
 function todayCard(H) {
   var n = H.today.n, zh = L === 'zh';
@@ -672,7 +672,7 @@ function dnOf(x, k) {
 function dnWho(d) { return d.mine ? zi('你', 'Kamu') : esc(d.name); }
 function pkStatus(x, k) {   // 交过 → 灰字「你 / 谁 几点 已交」；营业日报 / 离店锁门没交 → 红字
   var d = dnOf(x, k);
-  if (d) return '<span style="font-size:12px;color:#5E636A;white-space:nowrap">' + dnWho(d) + ' ' + d.time + zi(' 已交', ' sudah kirim') + (d.cannot ? zi('（填不了）', ' (tidak bisa isi)') : '') + '</span>';
+  if (d) return '<span style="font-size:12px;color:#5E636A;overflow-wrap:anywhere">' + dnWho(d) + ' ' + d.time + zi(' 已交', ' sudah kirim') + (d.cannot ? zi('（填不了）', ' (tidak bisa isi)') : '') + '</span>';
   if (k !== 'report' && k !== 'kunci') return '';
   return '<span style="font-size:12px;color:#B42318;font-weight:700">' + zi('今天还没' + (k === 'kunci' ? '拍' : '交'), k === 'kunci' ? 'Belum difoto hari ini' : 'Belum dikirim hari ini') + '</span>';
 }
@@ -691,7 +691,7 @@ XV.pick = function () {
   // 负责多家 / 今天在支援的店交过 → 下拉选门店（默认空着，一定要自己选）；交过的店灰字，点了直接看「今天已提交」
   var sel = P.sel, all = own.concat(sup), cur = all.filter(function (x) { return x.id === sel; })[0], open = P.open !== false && !cur;
   var opt = function (x, isSup) { var dn = dnOf(x, k);
-    return '<div onclick="' + (dn ? 'doneGo(\'' + k + '\',\'' + esc(x.id) + '\')' : 'S.pk.sel=\'' + esc(x.id) + '\';S.pk.open=false;render()') + '" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 14px;border-top:1px solid #EEECE6;cursor:pointer;' + (dn ? 'background:#F6F5F1;' : '') + '"><span style="font-size:15px;' + (dn ? 'color:#6B7076' : '') + '">' + esc(x.name) + (isSup ? SUP_TAG() : '') + '</span><span style="display:flex;align-items:center;gap:6px">' + pkStatus(x, k) + (dn ? '<span style="color:#8A8F96">›</span>' : '') + '</span></div>'; };
+    return '<div onclick="' + (dn ? 'doneGo(\'' + k + '\',\'' + esc(x.id) + '\')' : 'S.pk.sel=\'' + esc(x.id) + '\';S.pk.open=false;render()') + '" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 14px;border-top:1px solid #EEECE6;cursor:pointer;' + (dn ? 'background:#F6F5F1;' : '') + '"><div style="min-width:0"><div style="font-size:15px;' + (dn ? 'color:#6B7076' : '') + '">' + esc(x.name) + (isSup ? SUP_TAG() : '') + '</div>' + (pkStatus(x, k) ? '<div style="margin-top:3px">' + pkStatus(x, k) + '</div>' : '') + '</div>' + (dn ? '<span style="color:#8A8F96;font-size:18px">›</span>' : '') + '</div>'; };
   h += '<h2 style="margin:4px 0 12px">' + zi('请选择要' + (k === 'kunci' ? '拍离店锁门' : '填写' + itFull(k)) + '的门店', 'Pilih toko untuk ' + itFull(k)) + '</h2><div style="font-size:13px;font-weight:700;margin:0 2px 6px">' + zi('门店', 'Toko') + '</div>' +
     '<div onclick="S.pk.open=' + (open ? 'false' : 'true') + ';render()" style="background:#FFFFFF;border:2px solid #141414;border-radius:12px;padding:14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer"><span style="font-size:15px;' + (cur ? 'font-weight:700' : 'color:#6B7076') + '">' + (cur ? esc(cur.name) + (sup.some(function (y) { return y.id === cur.id; }) ? SUP_TAG() : '') : zi('请选择门店', 'Pilih toko')) + '</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="' + (open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6') + '"/></svg></div>';
   if (open) h += '<div style="background:#FFFFFF;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.08);margin-top:8px;overflow:hidden"><div style="padding:10px 14px;font-size:12px;color:#5E636A">' + zi('名单上你负责的门店', 'Toko kamu') + '</div>' + own.map(function (x) { return opt(x, false); }).join('') +
