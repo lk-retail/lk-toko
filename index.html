@@ -314,6 +314,12 @@ function api(fn, args, tries) {
     });
 }
 function toast(m) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2800); }
+// #169（12/19 Victory 定）：拍完到照片处理完（拿定位、加水印、压缩）全屏「处理中…」盖住，提交、离开、再拍都点不了；最多 30 秒，到点关掉并提示重拍
+var PH_T = 0;
+function phBusy() { busy(L === 'zh' ? '照片处理中…' : 'Memproses foto…'); clearTimeout(PH_T); PH_T = setTimeout(function () { PH_T = 0; busy(); toast(L === 'zh' ? '照片处理太久了，请重拍一次' : 'Foto terlalu lama diproses, silakan foto ulang'); }, 30000); }
+function phDone() { if (PH_T) { clearTimeout(PH_T); PH_T = 0; } busy(); }
+// 晚到的照片：已经不是同一次（提交了 / 换了一项）就不动、不报错，只记一条日志
+function phLate(where) { try { LKCAM.log('late_photo', where, 'dropped'); } catch (e) {} }
 function busy(m) { var b = document.getElementById('busy'); if (!m) { if (b) b.remove(); return; } if (!b) { b = document.createElement('div'); b.id = 'busy'; b.className = 'busy'; document.body.appendChild(b); } b.textContent = m; }
 function logout() { if (S.sess) api('logout', [S.sess.token], 0).catch(function () {}); S.sess = null; S.home = null; S.pc = null; S.gd = null; S.gdp = null; S.tkp = null; S.tk = null; S.cap = null; S.ca = null; S.otp = null; S.ot = null; S.skuL = null; S.pn = null; S.ss = {}; S.pnPre = 0; S.ssPre = 0; localStorage.removeItem('tk_sess'); try { Object.keys(localStorage).filter(function (k) { return k.indexOf('tk_home_') === 0 || k.indexOf('tk_cal_') === 0 || k.indexOf('tk_pc_') === 0 || k.indexOf('tk_pn_') === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} S.view = 'home'; render(); }
 
@@ -559,7 +565,7 @@ function avMenu() {
     '<button class="btn" onclick="avPick(1)">' + (zh ? '拍一张' : 'Ambil foto') + '</button><button class="btn ghost" onclick="avPick(0)">' + (zh ? '从相册选' : 'Pilih dari galeri') + '</button>' + (has ? '<button class="btn ghost" onclick="avSave(\'\')">' + (zh ? '删除头像，改回首字母' : 'Hapus foto, pakai inisial') + '</button>' : '') + '<button class="btn ghost" onclick="document.getElementById(\'avm\').remove()">' + (zh ? '取消' : 'Batal') + '</button></div>';
   document.body.appendChild(m);
 }
-function avPick(cam) { var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (cam) { i.setAttribute('capture', 'user'); i.setAttribute('data-step', 'avatar'); i.setAttribute('data-hint', L === 'zh' ? '头像' : 'Foto profil'); } i.onchange = function () { var f = i.files && i.files[0]; if (!f) return; var img = new Image(), url = URL.createObjectURL(f); img.onload = function () { var n = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 160; c.getContext('2d').drawImage(img, (img.naturalWidth - n) / 2, (img.naturalHeight - n) / 2, n, n, 0, 0, 160, 160); URL.revokeObjectURL(url); var q = .85, d = c.toDataURL('image/jpeg', q); while (d.length > 40000 && q > .4) { q -= .1; d = c.toDataURL('image/jpeg', q); } avSave(d); }; img.onerror = function () { toast(t('err')); }; img.src = url; }; i.click(); }
+function avPick(cam) { var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (cam) { i.setAttribute('capture', 'user'); i.setAttribute('data-step', 'avatar'); i.setAttribute('data-hint', L === 'zh' ? '头像' : 'Foto profil'); } i.onchange = function () { var f = i.files && i.files[0]; if (!f) return; phBusy(); var img = new Image(), url = URL.createObjectURL(f); img.onload = function () { phDone(); var n = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 160; c.getContext('2d').drawImage(img, (img.naturalWidth - n) / 2, (img.naturalHeight - n) / 2, n, n, 0, 0, 160, 160); URL.revokeObjectURL(url); var q = .85, d = c.toDataURL('image/jpeg', q); while (d.length > 40000 && q > .4) { q -= .1; d = c.toDataURL('image/jpeg', q); } avSave(d); }; img.onerror = function () { phDone(); toast(t('err')); }; img.src = url; }; i.click(); }
 function avSave(d) { var m = document.getElementById('avm'); if (m) m.remove(); busy(L === 'zh' ? '正在保存头像…' : 'Menyimpan foto…'); api('setAvatar', [S.sess.token, d]).then(function (r) { busy(); if (!r || !r.ok) return toast(t('err')); if (S.home) S.home.avatar = r.avatar || ''; render(); toast(L === 'zh' ? '头像已更新' : 'Foto profil diperbarui'); }).catch(function () { busy(); toast(t('err')); }); }
 // ---------- 通知栏（2026-11-19）：人员卡下面固定一行。有通知显示最重要的一条 + 还有几条；没有就显示一行浅灰字 ----------
 var NLV = { urgent: ['#d93025', '#fdecea'], important: ['#b06000', '#fff4d6'], info: ['#5f6368', '#f1f1ef'] };
@@ -668,7 +674,7 @@ function vAbsen() {
     '<button class="btn" onclick="sendAbsen()"' + (S.photo ? '' : ' disabled') + '>' + (M ? t('sendAt')(esc(stName)) : t('send')) + '</button>' +
     (S.photo ? '<button class="btn ghost" onclick="document.getElementById(\'cam\').click()">' + t('retake') + '</button>' : '') + '</div>';
 }
-function pick(inp, to) { var f = inp.files && inp.files[0]; if (!f) return; busy('…'); compress(f, to).then(function (d) { busy(); S.photo = d; render(); }).catch(function () { busy(); toast(t('err')); }); }
+function pick(inp, to) { var f = inp.files && inp.files[0]; if (!f) return; phBusy(); var v0 = S.view; compress(f, to).then(function (d) { phDone(); if (S.view !== v0) return phLate('pick.' + to); S.photo = d; render(); }).catch(function () { phDone(); toast(t('err')); }); }
 function sendAbsen() {
   var C = ckMulti() ? S.ckH : S.home; if (!C) return toast(t('pickStore'));
   if (!S.shift && (C.opts || []).length > 1) return toast(t('pickFirst'));
@@ -999,7 +1005,7 @@ function tkOpen(id, store) { S.tk = { id: id, store: store, photos: [], ans: {},
 function tkPick(inp) {
   var f = inp.files && inp.files[0], K = S.tk; if (!f || !K || !K.d) return; var mx = K.d.task.photoMax;
   if (K.photos.length >= mx) return toast(zi('最多 ' + mx + ' 张', 'Maksimal ' + mx + ' foto'));
-  busy('…'); compress(f, 'L:' + zi('门店任务', 'Tugas toko') + ' · ' + String(K.d.task.title).slice(0, 30)).then(function (d) { busy(); K.photos.push(d); render(); }).catch(function () { busy(); toast(t('err')); });
+  phBusy(); compress(f, 'L:' + zi('门店任务', 'Tugas toko') + ' · ' + String(K.d.task.title).slice(0, 30)).then(function (d) { phDone(); if (S.tk !== K) return phLate('task'); K.photos.push(d); render(); }).catch(function () { phDone(); toast(t('err')); });
 }
 function tkAns(i, v) { if (S.tk) S.tk.ans[i] = v; }
 function tkSubmit() {
@@ -1060,7 +1066,7 @@ function caLoad() { var id = S.ca && S.ca.id; xApi('ca.', 'get', [id]).then(func
 function caPick(inp, ext) {
   var f = inp.files && inp.files[0], K = S.ca; if (!f || !K || !K.d) return; var mx = K.d.photoMax || 4;
   if (!ext && K.photos.length >= mx) return toast(zi('最多 ' + mx + ' 张', 'Maksimal ' + mx + ' foto'));
-  busy('…'); compress(f, 'L:' + zi('检核整改', 'Perbaikan') + ' · ' + K.d.task.code + ' ' + K.d.task.storeName).then(function (d) { busy(); if (ext) K.ex.photo = d; else K.photos.push(d); render(); }).catch(function () { busy(); toast(t('err')); });
+  phBusy(); compress(f, 'L:' + zi('检核整改', 'Perbaikan') + ' · ' + K.d.task.code + ' ' + K.d.task.storeName).then(function (d) { phDone(); if (S.ca !== K) return phLate('ca'); if (ext) K.ex.photo = d; else K.photos.push(d); render(); }).catch(function () { phDone(); toast(t('err')); });
 }
 function caImgs(list, sz) { return (list || []).length ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' + list.map(function (p) { return '<a href="' + esc(p) + '" target="_blank" rel="noopener"><img src="' + esc(p) + '" style="width:' + sz + 'px;height:' + sz + 'px;object-fit:cover;border-radius:8px;display:block"></a>'; }).join('') + '</div>' : ''; }
 var CA_ERR = { ALREADY_DONE: ['同事已经提交了', 'Rekan sudah kirim'], CANCELLED: ['这条已取消', 'Sudah dibatalkan'], PHOTO_COUNT: ['要拍 1–4 张照片', 'Perlu 1–4 foto'], NEED_NOTE: ['要写一句说明', 'Tulis keterangan'], NEED_REASON: ['选一个原因', 'Pilih alasan'],
@@ -1185,7 +1191,7 @@ function gdLoad(sid) { S.gd = S.gd || {}; S.gd.loading = 1; gdApi('tkGoods', [si
 function gdNote(code, v) { S.gd.notes[code] = v; }
 function gdSaveNote(code) { var G = S.gd, v = G.notes[code]; if (v === undefined) return; busy('…'); gdApi('tkNote', [G.d.order.id, code, v]).then(function () { busy(); toast(gdT('已保存', 'Tersimpan')); }).catch(function (e) { busy(); toast(/LOCKED/.test(e.message) ? gdT('已锁定，不能再写', 'Sudah dikunci') : t('err')); }); }
 // 拍照：k = 'cf' 确认的 POS 截图 / 'rjpos' 拒收的 POS 截图 / 'rj' 货品照片
-function gdPick(inp, k) { var f = inp.files && inp.files[0]; if (!f) return; busy('…'); compress(f, 'goods').then(function (d) { busy(); var G = S.gd; if (k === 'cf') G.cf.pos = d; else if (k === 'rjpos') G.rj.pos = d; else if (G.rj.photos.length < 6) G.rj.photos.push(d); render(); }).catch(function () { busy(); toast(t('err')); }); }
+function gdPick(inp, k) { var f = inp.files && inp.files[0]; if (!f) return; phBusy(); var G0 = S.gd; compress(f, 'goods').then(function (d) { phDone(); var G = S.gd; if (G !== G0) return phLate('goods'); if (k === 'cf') G.cf.pos = d; else if (k === 'rjpos') G.rj.pos = d; else if (G.rj.photos.length < 6) G.rj.photos.push(d); render(); }).catch(function () { phDone(); toast(t('err')); }); }
 function gdShot(src, k, lbl) { return src ? '<img src="' + src + '" style="width:96px;height:96px;object-fit:cover;border-radius:8px;margin-top:6px" onclick="' + (k === 'cf' ? 'S.gd.cf.pos=null' : 'S.gd.rj.pos=null') + ';render()">' : '<label style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;height:56px;border:2px dashed #bbb;border-radius:10px;color:#666;font-size:14px">📷 ' + lbl + '<input type="file" accept="image/*" capture="environment" data-step="goods" data-hint="' + esc(lbl) + '" style="display:none" onchange="gdPick(this,\'' + k + '\')"></label>'; }
 function gdConfirm() {
   var G = S.gd, C = G.cf, note = (document.getElementById('gdcn') || {}).value || '';
@@ -1333,7 +1339,7 @@ function lpNew(kind) {
   S.lf = { kind: kind, store: (H.store && H.store.id) || (ss[0] && ss[0].id) || null, cat: null, sub: null, impact: null, body: '', photos: [], anon: false, dup: null, appendTo: null };
   go('lpForm'); if (kind !== 'repair' || S.lf.store) geoAsk(function () {});
 }
-function lpPick(inp) { var f = inp.files && inp.files[0]; if (!f) return; busy('…'); compress(f, 'lapor').then(function (d) { busy(); if (S.lf.photos.length < 4) S.lf.photos.push(d); render(); }).catch(function () { busy(); toast(t('err')); }); }
+function lpPick(inp) { var f = inp.files && inp.files[0]; if (!f) return; phBusy(); var lf = S.lf; compress(f, 'lapor').then(function (d) { phDone(); if (S.lf !== lf || !lf) return phLate('lapor'); if (S.lf.photos.length < 4) S.lf.photos.push(d); render(); }).catch(function () { phDone(); toast(t('err')); }); }
 function lpSet(k, v) { var F = S.lf; F.body = (document.getElementById('lpb') || {}).value || F.body; F[k] = v; if (k === 'cat') { F.sub = null; F.dup = null; F.appendTo = null; if (v === 'other') lpDup(); } if (k === 'sub' || k === 'store') { F.dup = null; F.appendTo = null; lpDup(); } render(); }
 function lpDup() { var F = S.lf; if (F.kind !== 'repair' || !F.store || !F.sub) return; xApi(LP_API, 'dup', [F.store, F.sub]).then(function (r) { if (S.lf === F) { F.dup = r.open; render(); } }).catch(function () {}); }
 function lpChips(items, cur, fn) { return '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">' + items.map(function (x) { var on = x[0] === cur; return '<button onclick="' + fn + '(\'' + x[0] + '\')" style="border-radius:18px;padding:9px 14px;font-size:14px;border:1px solid ' + (on ? '#000' : '#ccc') + ';background:' + (on ? 'var(--y)' : '#fff') + ';font-weight:' + (on ? 700 : 400) + '">' + x[1] + '</button>'; }).join('') + '</div>'; }
@@ -1745,10 +1751,10 @@ function phHint(key) { var p = key.split('.'); if (p[0] === 'cek') return t('cek
 function phPick(inp, key, max) {
   var f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
   var list = phList(key); if (list.length >= max) return;
-  busy('…');
+  phBusy(); var own0 = phOwner(key);
   compress(f, phLabel(key)).then(function (d) {
-    busy(); var slot = { d: d, st: 'up' }; list.push(slot); if (key.indexOf('cek.') === 0) S.ck.err = null; phUp(key, slot, phMeta(key));
-  }).catch(function () { busy(); toast(t('err')); });
+    phDone(); if (phOwner(key) !== own0) return phLate(key); var slot = { d: d, st: 'up' }; list.push(slot); if (key.indexOf('cek.') === 0) S.ck.err = null; phUp(key, slot, phMeta(key));
+  }).catch(function () { phDone(); toast(t('err')); });
 }
 function phRetry(key, i) { var s = phList(key)[i]; if (!s || !s.d) return; phUp(key, s, phMeta(key)); }
 function phDel(key, i) { phList(key).splice(i, 1); phSaveOwner(key); render(); }
@@ -2748,8 +2754,9 @@ function otPhoto(inp, where, i) {
   var f = inp.files && inp.files[0], F = S.ot.f; if (!f || !F) return;
   var arr = where === 'item' ? F.items[i].photos = F.items[i].photos || [] : where === 'w' ? F.wp = F.wp || [] : where === 'o' ? F.op = F.op || [] : F.photos;
   if (arr.length >= 9) return toast(zi('最多 9 张', 'Maksimal 9 foto'));
-  busy(zi('上传中…', 'Mengunggah…'));
+  phBusy();
   compress(f, 'L:Open Tester · ' + otT(OT_TYPE[F.type]) + ' · ' + otSname()).then(function (d) {
+    phDone(); if (S.ot.f !== F) return phLate('ot'); busy(zi('上传中…', 'Mengunggah…'));
     return xApi('ot.', 'photo', [otSid(), d]).then(function (r) { arr.push({ id: r.id, url: d }); busy(); render(); });
   }).catch(function () { busy(); toast(t('err')); });
 }
