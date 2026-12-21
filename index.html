@@ -78,13 +78,13 @@ input.in{width:100%;font-size:17px;padding:13px;border:1px solid var(--line);bor
 .toggle input{width:24px;height:24px;accent-color:#000;flex:none}
 .back{background:none;border:0;font-size:15px;color:var(--g);padding:4px 0 12px}
 .small{font-size:13px}.muted{color:#777;font-size:13px}
-.sl-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}.sl-hd h2{margin:0!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px}
+.sl-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}.sl-hd h2{margin:0!important;min-width:0;overflow-wrap:anywhere;font-size:18px}
 .sl-mon{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:#111;color:#FDCD17;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
 .sl-sub{font-size:12px;color:#888;margin:6px 2px 0;line-height:1.4}
 .sl-big{font-size:34px;font-weight:800;line-height:1.1;letter-spacing:-.5px}
 .sl-track{position:relative;height:8px;background:#efefec;border-radius:4px;margin:12px 0 6px}.sl-track i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}.sl-track b{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:#111;border-radius:1px}
 .sl-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
-.sl-kpi{background:#f6f6f3;border-radius:10px;padding:8px 10px}.sl-kpi .l{font-size:11px;color:#888;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sl-kpi .v{font-size:17px;font-weight:800;margin-top:2px;white-space:nowrap}
+.sl-kpi{background:#f6f6f3;border-radius:10px;padding:8px 10px}.sl-kpi .l{font-size:11px;color:#888;line-height:1.3}.sl-kpi .v{font-size:17px;font-weight:800;margin-top:2px;white-space:nowrap}
 .sl-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#555;margin-top:7px}.sl-leg span::before{content:'';display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--c);margin-right:5px}.sl-leg .dash::before{background:none;border-top:2px dashed #111;height:0;width:12px;vertical-align:middle}
 .sl-gap{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}.sl-need{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.sl-need>div{background:#f6f6f3;border-radius:10px;padding:8px 10px}.sl-need .l{font-size:11px;color:#888}.sl-need .v{font-size:18px;font-weight:800;margin-top:2px}
 .sl-day{font-size:13px;color:#333;margin-top:8px}.sl-day i{font-style:normal;color:#8a6d00}.sl-day span{color:#999}
@@ -594,7 +594,7 @@ function gdBox(G, storeFallback, rightLbl) {
   var cell = function (lb, v, first) { return '<div style="display:flex;flex-direction:column;gap:3px;padding:0 10px;' + (first ? '' : 'border-left:1px solid #E3E1DA;') + '"><span style="font-size:11px;color:#5E636A">' + lb + '</span><b style="font-size:15px;line-height:1.2">' + v + '</b></div>'; };
   var shift = na ? '—' : G.state === 'ok' ? '<span style="white-space:nowrap">' + esc(G.shift) + '</span>' : '<span style="font-size:13px;white-space:nowrap">' + zi('暂无排班', 'Tidak ada jadwal') + '</span>';
   var store = na ? zi('未获取到排班信息', 'Data jadwal belum tersedia') : esc(G.store || storeFallback || '');
-  return '<div style="background:#F6F5F1;border-radius:12px;padding:10px 0 11px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;align-items:baseline;padding:0 12px;gap:8px"><b style="font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + store + '</b>' +
+  return '<div style="background:#F6F5F1;border-radius:12px;padding:10px 0 11px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;align-items:baseline;padding:0 12px;gap:8px"><b style="font-size:13px;min-width:0;overflow-wrap:anywhere">' + store + '</b>' +
     '<span style="font-size:11px;color:#6B7076;white-space:nowrap">' + (rightLbl || 'GreatDay' + (G.syncAt ? ' · ' + esc(G.syncAt) : '')) + '</span></div>' +
     '<div style="display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1fr)">' + cell(zi('今日排班', 'Jadwal'), shift, 1) + cell(zi('上班打卡', 'Masuk'), G.in ? esc(G.in) : none) + cell(zi('下班打卡', 'Pulang'), G.out ? esc(G.out) : none) + '</div></div>';
 }
@@ -672,7 +672,7 @@ function dnOf(x, k) {
 function dnWho(d) { return d.mine ? zi('你', 'Kamu') : esc(d.name); }
 function pkStatus(x, k) {   // 交过 → 灰字「你 / 谁 几点 已交」；营业日报 / 离店锁门没交 → 红字
   var d = dnOf(x, k);
-  if (d) return '<span style="font-size:12px;color:#5E636A;white-space:nowrap">' + dnWho(d) + ' ' + d.time + zi(' 已交', ' sudah kirim') + (d.cannot ? zi('（填不了）', ' (tidak bisa isi)') : '') + '</span>';
+  if (d) return '<span style="font-size:12px;color:#5E636A">' + dnWho(d) + ' ' + d.time + zi(' 已交', ' sudah kirim') + (d.cannot ? zi('（填不了）', ' (tidak bisa isi)') : '') + '</span>';
   if (k !== 'report' && k !== 'kunci') return '';
   return '<span style="font-size:12px;color:#B42318;font-weight:700">' + zi('今天还没' + (k === 'kunci' ? '拍' : '交'), k === 'kunci' ? 'Belum difoto hari ini' : 'Belum dikirim hari ini') + '</span>';
 }
@@ -884,7 +884,7 @@ function vRec() {
     h += gdBox(D.gd, '', zi('考勤来自 GreatDay', 'Absen dari GreatDay'));
     h += '<div style="font-weight:700;margin:12px 2px 6px">' + zi('我在 LK Toko 做的', 'Yang saya kerjakan di LK Toko') + '</div><div class="card" style="padding:0;overflow:hidden">' + (D.list.length ? D.list.map(function (x) {
       var nm = (RK[x.k] ? (zh ? RK[x.k].zh : RK[x.k].id) : x.k) + (x.title ? ' · ' + esc(x.title) : '') + (x.k === 'report' && x.cannot ? zi('（填不了）', ' (tidak bisa isi)') : '');
-      if (x.id) return '<div onclick="recItemGo(\'' + x.k + '\',\'' + esc(x.id) + '\')" style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer"><div style="min-width:0"><b>' + nm + (x.support ? SUP_TAG() : '') + '</b>' + (x.store ? '<div style="font-size:12px;color:#5E636A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(x.store) + '</div>' : '') + '</div><span style="color:#5E636A;white-space:nowrap">' + esc(x.time) + ' <span style="color:#8A8F96;font-size:17px">›</span></span></div>';
+      if (x.id) return '<div onclick="recItemGo(\'' + x.k + '\',\'' + esc(x.id) + '\')" style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer"><div style="min-width:0"><b>' + nm + (x.support ? SUP_TAG() : '') + '</b>' + (x.store ? '<div style="font-size:12px;color:#5E636A">' + esc(x.store) + '</div>' : '') + '</div><span style="color:#5E636A;white-space:nowrap">' + esc(x.time) + ' <span style="color:#8A8F96;font-size:17px">›</span></span></div>';
       return '<div style="padding:12px 14px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + nm + '</b><span style="color:#5E636A">' + esc(x.time) + '</span></div>' + (x.store ? '<div style="font-size:12px;color:#5E636A">' + esc(x.store) + '</div>' : '') +
         ((x.photos || []).length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + x.photos.map(function (p) { return '<img src="' + esc(p) + '" onclick="recBig(this.src)" style="width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:zoom-in">'; }).join('') + '</div>' : '') + '</div>';
     }).join('') : '<div style="padding:14px;color:#5E636A">' + zi('这天在 LK Toko 没有记录', 'Tidak ada catatan di LK Toko') + '</div>') + '</div><div style="font-size:12px;color:#5E636A;margin:6px 2px">' + zi('点一条看交了什么；照片保留 7 天', 'Ketuk untuk lihat isinya; foto disimpan 7 hari') + '</div>';
@@ -1088,7 +1088,7 @@ function pnBoard(N) {
   if (rest.length) h += '<div style="display:flex;flex-direction:column;margin-top:6px">' + rest.map(function (r) {
     var b = r.rank <= 3 ? '#FDCD17' : r.rank <= 6 ? '#FFF1BE' : '#F0F0EE';
     return '<div style="display:flex;align-items:center;gap:12px;padding:11px 4px;border-top:1px solid #F0F0EE' + (r.me ? ';background:#FFF6D6;border-radius:10px' : '') + '"><div style="width:32px;height:32px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#141414;background:' + b + '">' + r.rank + '</div>'
-      + '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><div style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.name) + '</div><div style="font-size:12px;color:#71767E">' + esc(r.store) + '</div></div><div style="font-size:16px;font-weight:800">' + pnNum(r.total) + '</div></div>';
+      + '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><div style="font-size:15px;overflow-wrap:anywhere">' + esc(r.name) + '</div><div style="font-size:12px;color:#71767E">' + esc(r.store) + '</div></div><div style="font-size:16px;font-weight:800">' + pnNum(r.total) + '</div></div>';
   }).join('') + '</div>';
   return h + '</div>';
 }
@@ -1295,7 +1295,7 @@ function caDueTxt(x) {
 }
 function caRow(x, last) {
   var ext = x.ext && x.ext.state === 'pending' ? '<div style="font-size:12px;font-weight:700;margin-top:3px">' + zi('延期申请中：想延到 ' + caD(x.ext.due) + '，等主管批', 'Perpanjangan diajukan: sampai ' + caD(x.ext.due) + ', menunggu atasan') + '</div>' : '';
-  var note = x.st === 'back' && x.backNote ? '<div style="font-size:13px;color:var(--g);margin-top:3px">' + esc(x.backNote) + '</div>' : x.st !== 'closed' && x.descr ? '<div style="font-size:13px;color:var(--g);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(x.descr) + '</div>' : '';
+  var note = x.st === 'back' && x.backNote ? '<div style="font-size:13px;color:var(--g);margin-top:3px">' + esc(x.backNote) + '</div>' : x.st !== 'closed' && x.descr ? '<div style="font-size:13px;color:var(--g);margin-top:3px;overflow-wrap:anywhere">' + esc(x.descr) + '</div>' : '';
   return '<div onclick="caOpen(' + x.id + ')" style="padding:13px 16px;cursor:pointer;' + (x.st === 'wait' || x.st === 'closed' ? 'opacity:.85;' : '') + (last ? '' : 'border-bottom:1px solid var(--line)') + '"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center">' + caChip(x) + '<span style="font-size:12px">' + (x.st === 'closed' || x.st === 'wait' ? '' : caD(x.due)) + '</span></div>'
     + '<div style="font-size:15px;font-weight:700;margin-top:6px">' + caT(x) + '</div>' + (tkMulti() ? '<div style="font-size:12px;color:var(--g)">' + esc(x.storeName) + '</div>' : '') + note + ext
     + '<div style="font-size:12px;color:var(--g);margin-top:4px">' + caDueTxt(x) + '</div></div>';
