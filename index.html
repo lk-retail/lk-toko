@@ -718,11 +718,11 @@ function cekBody(D, gone) {
 }
 function svAns(v) { return v === 'Yes' ? zi('有', 'Ya') : v === 'No' ? zi('没有', 'Tidak') : esc(v || '—'); }
 function svAddTxt(a) {
-  var out = [], has = function (v) { return String(v || '').trim() !== ''; };
-  (a.lost || []).forEach(function (r) { if (has(r.product)) out.push(t('q1T') + '：' + esc(r.product) + ' ×' + (r.n || 1)); });
-  (a.ask || []).forEach(function (r) { if (has(r.product)) out.push(t('q2T2') + '：' + esc(r.product) + ' ×' + (r.n || 1)); });
-  (a.quality || []).forEach(function (r) { if (has(r.product)) out.push(t('q4T') + '：' + esc(r.product) + (r.note ? ' – ' + esc(r.note) : '')); });
-  if ((a.factors || []).length) out.push(t('q3T') + '：' + esc(a.factors.join(', ')));
+  var out = [], has = function (v) { return String(v || '').trim() !== ''; }, C = zi('：', ': ');   // #178：冒号跟语言走
+  (a.lost || []).forEach(function (r) { if (has(r.product)) out.push(t('q1T') + C + esc(r.product) + ' ×' + (r.n || 1)); });
+  (a.ask || []).forEach(function (r) { if (has(r.product)) out.push(t('q2T2') + C + esc(r.product) + ' ×' + (r.n || 1)); });
+  (a.quality || []).forEach(function (r) { if (has(r.product)) out.push(t('q4T') + C + esc(r.product) + (r.note ? ' – ' + esc(r.note) : '')); });
+  if ((a.factors || []).length) out.push(t('q3T') + C + esc(a.factors.join(', ')));
   ['n1', 'n3', 'n4', 'n6'].forEach(function (k) { if (has(a[k])) out.push(esc(a[k])); });
   return out.length ? out.map(function (x) { return '<div style="font-size:14px;padding:3px 0">' + x + '</div>'; }).join('') : '<div style="font-size:14px;color:#5E636A">—</div>';
 }
@@ -766,7 +766,7 @@ XV.doneby = function () {
 // 已提交页上的「补充 / 修改 / 补交」：用这家店进那一项
 function dnAct(k) {
   var x = S.dn || {}, D = (x.r && x.r.done) || {};
-  S.act = { item: k, id: x.id, name: x.name, support: !!D.support || !!x.sup, mine: k === 'survey' ? D.time : null };
+  S.act = { item: k, id: x.id, name: x.name, support: !!D.support || !!x.sup, mine: k === 'survey' ? D.time : null, forDate: (x.r && x.r.date) || null };   // #178：补充用这一页拿到的营业日（最新），不用首页可能隔夜的日期
   go(k);
 }
 XV.support = function () {
@@ -860,6 +860,9 @@ function kcSend() {
   }).catch(function () { busy(); toast(t('err')); });
 }
 // ---------- 我的记录（取代「我的考勤」）：月历按 GreatDay 有没有上班打卡；点某天看 GreatDay 三格 + 我在 LK Toko 做的 ----------
+// #178：「我的记录」后面的「新」——每个店员点进一次就不再显示（记在这台手机上）
+function recSeenKey() { return 'tk_recseen_' + ((S.sess && S.sess.user && S.sess.user.nick) || ''); }
+function recSeen() { try { return localStorage.getItem(recSeenKey()) === '1'; } catch (e) { return true; } }
 function recLoad(ym) { S.rc = S.rc || {}; S.rc.loading = 1; api('recMonth', [S.sess.token, ym || null]).then(function (r) { S.rc.m = r; S.rc.loading = 0; if (!ym && !S.rc.sel && r.today) return recDayLoad(r.today); if (S.view === 'rec') render(); }).catch(function () { S.rc.loading = 0; toast(t('err')); }); }
 function recDayLoad(d) { S.rc.sel = d; S.rc.day = null; if (S.view === 'rec') render(); api('recDay', [S.sess.token, d]).then(function (r) { if (S.rc.sel !== d) return; S.rc.day = r; if (S.view === 'rec') render(); }).catch(function () { toast(t('err')); }); }
 var RK = { cek: IT.cek, survey: IT.survey, report: IT.report, kunci: IT.kunci, task: { zh: '门店任务', id: 'Tugas toko' }, ca: { zh: '检核整改', id: 'Perbaikan' } };
@@ -913,7 +916,7 @@ function sayaRows(H) {
   var nd = (H && H.inDays) || 0;
   var off = function (ic, title, sub) { return '<div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line)"><div style="width:44px;height:44px;border-radius:12px;background:#efeee9;color:#aaa;display:flex;align-items:center;justify-content:center"><span style="width:22px;height:22px;display:block">' + ic + '</span></div><div><div style="font-weight:700;color:#999">' + title + '</div><div style="font-size:13px;color:#aaa">' + sub + '</div></div></div>'; };
   return '<div class="card" style="padding:0;overflow:hidden;margin-top:14px">' +
-    entryRow(IC.cal, zi('我的记录', 'Riwayat saya') + ' <span style="font-size:11px;background:#FDCD17;border-radius:6px;padding:1px 6px;font-weight:700">' + zi('新', 'Baru') + '</span>', zi('本月已上班 ' + nd + ' 天 · 点击查看记录', 'Bulan ini sudah masuk ' + nd + ' hari · Ketuk untuk lihat absen & riwayat kerja'), 'rec') +
+    entryRow(IC.cal, zi('我的记录', 'Riwayat saya') + (recSeen() ? '' : ' <span style="font-size:11px;background:#FDCD17;border-radius:6px;padding:1px 6px;font-weight:700">' + zi('新', 'Baru') + '</span>'), zi('本月已上班 ' + nd + ' 天 · 点击查看记录', 'Bulan ini sudah masuk ' + nd + ' hari · Ketuk untuk lihat absen & riwayat kerja'), 'rec') +
     entryRow(IC.shop, t('myStores'), stSub, 'mystore') +
     (pcHas ? entryRow(IC.wallet, t('pcT'), pcSub, 'mypc') : off(IC.wallet, t('pcT'), pcSub)) +
     entryRow('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 014.6 1.3c0 1.7-2.1 2.2-2.1 3.7"/><path d="M12 17.5h.01"/></svg>', zi('帮助', 'Bantuan'), zi('怎么开定位、怎么加到手机桌面', 'Cara aktifkan lokasi & tambah ke layar utama'), 'fn:geoHelp()', true) + '</div>';
@@ -928,7 +931,7 @@ function go(v) {
   if (v === 'report') { S.ri = null; S.rp = null; S.rpCan = null; rpEnter(); }
   if (v === 'sales') { S.ssYm = null; S.ssPick = 0; S.ssDay = null; }
   S.stOpen = false;
-  if (v === 'rec') { S.rc = {}; recLoad(null); }
+  if (v === 'rec') { S.rc = {}; recLoad(null); try { localStorage.setItem(recSeenKey(), '1'); } catch (e) {} }
   if (v === 'saya' && S.sess) { var pk = 'tk_pc_' + (S.sess.user.nick || '').toLowerCase(); try { S.pc = S.pc || JSON.parse(localStorage.getItem(pk) || 'null'); } catch (e) {} api('myPetty', [S.sess.token]).then(function (r) { S.pc = r; try { localStorage.setItem(pk, JSON.stringify(r)); } catch (e) {} if (S.view === 'saya') render(); }).catch(function () {}); }
   if (v === 'poin') { S.pYm = null; S.pDet = null; S.pPick = 0; S.pRules = 0; if (!S.pn) { try { S.pn = JSON.parse(localStorage.getItem(pnKey()) || 'null'); } catch (e) {} } if (S.pn && S.pn.detail) S.pDet = S.pn.detail; loadPoin(); }
   // 先拿定位，拍照时水印就有 GPS。要放在上面准备好页面数据之后：刚提交过一步时手机里的定位还新鲜，getGeo 会马上回调重画页面，
@@ -2272,7 +2275,7 @@ function svNew2() { return { a: { lost: [], ask: [], quality: [], factors: [] },
 function svEnter() {
   S.svApp = !!(S.act && S.act.item === 'survey' && S.act.mine);   // #132：这家店我今天已经交过 → 补充
   var d = dLoad(S.svApp ? 'svadd' : 'sv'); S.sv = d && d.a ? d : svNew2(); S.sv.bad = {}; skuLoad();
-  S.svFor = (S.home && S.home.today && S.home.today.date) || null;   // 补充只能当天：打开时的营业日，过了 05:00 再交会被挡
+  S.svFor = (S.svApp && S.act.forDate) || (S.home && S.home.today && S.home.today.date) || null;   // 补充只能当天：「今天已提交」页拿到的营业日，过了 05:00 再交会被挡
 }
 function svSave() { dSave(S.svApp ? 'svadd' : 'sv', S.sv); }
 function svSet(path, v) { var o = S.sv.a, k = path.split('.'); for (var i = 0; i < k.length - 1; i++) o = o[k[i]]; o[k[k.length - 1]] = v; svSave(); }
@@ -2360,7 +2363,7 @@ function svSend() {
   }).catch(function () { busy(); toast(t('err')); });
 }
 
-// ---------- ④ 营业日报：每屏一组，最后「Periksa lagi」；交的人当晚 23:59 前能改 ----------
+// ---------- ④ 营业日报：每屏一组，最后「Periksa lagi」；交的人第二天 05:00 前能改 ----------
 function rpNew() { return { i: 0, sales: {}, cust: {}, fans: {}, cash: {}, ph: {}, phN: {}, startedAt: new Date().toISOString() }; }
 function rpEnter() {
   S.ri = null; S.rp = null; S.rpCan = null;
