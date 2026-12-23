@@ -104,6 +104,7 @@ input.in{width:100%;font-size:17px;padding:13px;border:1px solid var(--line);bor
 .two{display:flex;gap:8px}.two>div{flex:1;min-width:0}
 select.in,textarea.in,input.in.sm{width:100%;font-size:15px;padding:11px;border:1px solid var(--line);border-radius:10px;background:#fff;font-family:inherit;color:#000}
 textarea.in{min-height:72px;resize:vertical}
+.dlw{position:relative;display:block}.dlw input.dl{color:transparent!important;cursor:pointer;min-height:50px}.dlw input.dl::-webkit-datetime-edit,.dlw input.dl::-webkit-date-and-time-value{opacity:0}.dlt{position:absolute;left:14px;top:0;bottom:0;display:flex;align-items:center;pointer-events:none;color:#111;font-size:17px;white-space:nowrap}.dlt.em{color:#6b6b6b}
 .qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:#fff;width:140px}
 .qty button{border:0;background:none;width:44px;height:42px;font-size:20px}.qty b{flex:1;text-align:center}
 .add{margin-top:10px;border:1px solid #000;background:#fff;border-radius:999px;padding:9px 14px;font-size:14px;font-weight:600}
@@ -156,8 +157,11 @@ window.addEventListener('unhandledrejection', function (e) { var r = e && e.reas
 </script>
 <script>
 // 自动更新：GitHub 页面会被手机缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载
-var APP_VER = '20261222154000';
-function chkVer() { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = v.trim(); if (v && v !== APP_VER && sessionStorage.getItem('tk_upd') !== v) { sessionStorage.setItem('tk_upd', v); location.replace(location.pathname + '?v=' + v); } }).catch(function () {}); }
+var APP_VER = '20261223103000';
+function chkVer() { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = v.trim(); if (v && v !== APP_VER && sessionStorage.getItem('tk_upd') !== v) { VER_NEW = v; verGo(); } }).catch(function () {}); }
+// #188（12/23）：正在填表、拍照、等分享时不刷新，回到首页这类只看的页面再换新版（填到一半刷新，手机里还没发出去的照片会没有）
+var VER_NEW = '', VER_OK = ['home', 'poin', 'tugas', 'rec', 'sales', 'mysales'];
+function verGo() { if (!VER_NEW || (S.sess && VER_OK.indexOf(S.view) < 0)) return false; sessionStorage.setItem('tk_upd', VER_NEW); location.replace(location.pathname + '?v=' + VER_NEW); return true; }
 chkVer(); document.addEventListener('visibilitychange', function () { if (!document.hidden) chkVer(); });
 
 var API = 'https://okzfaepdfeolsmurwtft.supabase.co/functions/v1/toko-api';
@@ -923,7 +927,7 @@ function sayaRows(H) {
 }
 
 function go(v) {
-  S.view = v;
+  S.view = v; if (VER_NEW && verGo()) return;
   // 2026-11-22 新流程：每一步进来时准备数据（上班检查保留进行中的内容，去报修再回来接着做）
   if (v === 'cek') ckEnter();
   if (v === 'kunci') kcEnter();
@@ -1353,7 +1357,7 @@ function vCaX() {
       'Batas awal: <b>' + caD(T.due) + '</b><br>Hanya sekali per temuan, paling lambat <b>' + caD(D.extMax) + '</b> (batas + 14 hari).<br>Disetujui supervisor / ops manager; jika tidak disetujui, batas tetap.') + '</div>';
     h += '<div class="card"><b>' + zi('为什么要延期', 'Alasan perpanjangan') + '</b>' + ['repair', 'goods', 'other'].map(function (k) { var on = X.reason === k; return '<button onclick="S.ca.ex.reason=\'' + k + '\';render()" style="display:block;width:100%;text-align:left;margin-top:8px;padding:12px;border-radius:10px;font-size:15px;background:#fff;border:' + (on ? '2px solid #141414;font-weight:700' : '1px solid var(--line)') + '">' + (on ? '● ' : '○ ') + zi(CA_RS[k][0], CA_RS[k][1]) + '</button>'; }).join('')
       + '<label class="f" style="margin-top:12px">' + zi('说明（必填）', 'Keterangan (wajib)') + '</label><textarea class="in" rows="3" oninput="S.ca.ex.note=this.value" placeholder="' + zi('例如：空调坏了，已报修，师傅说下周来', 'Contoh: AC rusak, sudah lapor perbaikan, teknisi datang minggu depan') + '">' + esc(X.note) + '</textarea>'
-      + '<label class="f">' + zi('新的完成日期', 'Tanggal selesai baru') + '</label><input class="in" type="date" min="' + esc(T.due) + '" max="' + esc(D.extMax) + '" value="' + esc(X.due) + '" onchange="S.ca.ex.due=this.value">'
+      + '<label class="f">' + zi('新的完成日期', 'Tanggal selesai baru') + '</label>' + dlBox('caexd', X.due, { min: T.due, max: D.extMax, on: 'S.ca.ex.due=this.value' })
       + '<label class="f">' + zi('现场照片（可选）', 'Foto kondisi (opsional)') + '</label>' + (X.photo ? '<img src="' + X.photo + '" style="width:88px;height:88px;object-fit:cover;border-radius:8px;display:block;margin-bottom:8px">' : '') + '<label class="btn btn2" style="display:block;text-align:center">' + zi(X.photo ? '重拍' : '拍照', X.photo ? 'Foto ulang' : 'Ambil foto') + '<input type="file" accept="image/*" capture="environment" style="display:none" onchange="caPick(this,1)"></label>'
       + '<button class="btn" style="margin-top:12px" onclick="caExtSend()">' + zi('提交延期申请', 'Kirim pengajuan') + '</button></div><div style="font-size:12px;color:var(--g);padding:0 18px 20px;line-height:1.5">' + zi('稽查驳回以后不能再申请延期，要在驳回当天起 3 天内重做完。', 'Setelah ditolak audit tidak bisa perpanjang; perbaiki dalam 3 hari sejak ditolak.') + '</div>';
     return h;
@@ -1519,6 +1523,11 @@ document.addEventListener('error', function (e) { var el = e.target; if (!el || 
 // 2026-11-22 起上报、培训都走 toko-api：LP_API / SC_API 现在是接口名前缀（lapor. / school.）
 var LP_API = 'lapor.', SC_API = 'school.';
 function zi(zh, id) { return L === 'zh' ? zh : id; }
+// 日期框统一标准（R336，和 LK Hub 的 dlBox 一样；#185）：框里的字跟页面语言走，日历用手机自带的，存的值还是 YYYY-MM-DD。o = { min, max, on: 选好后做什么 }
+function dlTxt(v) { if (!/^\d{4}-\d{2}-\d{2}$/.test(v || '')) return zi('选择日期', 'Pilih tanggal'); return L === 'zh' ? v.replace(/-/g, '/') : Number(v.slice(8, 10)) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][Number(v.slice(5, 7)) - 1] + ' ' + v.slice(0, 4); }
+function dlBox(id, v, o) { o = o || {}; return '<span class="dlw"><input id="' + id + '" type="date" class="in dl" value="' + esc(v || '') + '"' + (o.min ? ' min="' + esc(o.min) + '"' : '') + (o.max ? ' max="' + esc(o.max) + '"' : '') + ' onclick="dlOpen(this)" oninput="dlSet(this)" onchange="dlSet(this)' + (o.on ? ';' + esc(o.on) : '') + '"><span class="dlt' + (v ? '' : ' em') + '" aria-hidden="true">' + dlTxt(v) + '</span></span>'; }
+function dlSet(e) { var x = e.nextElementSibling; x.textContent = dlTxt(e.value); x.className = 'dlt' + (e.value ? '' : ' em'); }
+function dlOpen(e) { try { if (e.showPicker) e.showPicker(); } catch (x) {} }
 function xApi(pre, fn, args) {
   return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: pre + fn, app: 'toko', args: [S.sess.token].concat(args || []) }) })
     .then(function (r) { return r.json(); }).then(function (j) { if (j.err) throw new Error(j.err); return j.data; })
@@ -1950,6 +1959,11 @@ function dDel(kind) { try { localStorage.removeItem(dKey(kind)); } catch (e) {} 
 // 清掉以前日期的草稿
 (function () { try { var td = todayStr(); Object.keys(localStorage).forEach(function (k) { if (k.indexOf('tk_d_') === 0 && k.slice(-10) < td && /\d{4}-\d{2}-\d{2}$/.test(k)) localStorage.removeItem(k); }); } catch (e) {} })();
 
+// #188（12/23）：重新载入后草稿里只剩照片编号，没有照片本身——打开草稿时把编号交给后台（cekInfo / reportInfo），换回 1 小时有效的链接，小图和分享图都用它
+function phPath(id) { var s = String(id || ''), m = /\/object\/sign\/photos\/([^?]+)/.exec(s); return m ? decodeURIComponent(m[1]) : s.replace(/^sbp:/, ''); }
+function phAsk(o) { var a = []; for (var k in ((o && o.ph) || {})) o.ph[k].forEach(function (s) { if (s.st === 'ok' && s.id && !s.d) a.push('sbp:' + phPath(s.id)); }); return a; }
+function phRelink(o, list) { var m = {}; (list || []).forEach(function (x) { if (/^https:/.test(x.u)) m[x.p] = x.u; }); for (var k in ((o && o.ph) || {})) o.ph[k].forEach(function (s) { var u = m[phPath(s.id)]; if (u && !s.d) s.url = u; }); }
+
 // ---------- 照片：拍完马上上传（长边 1280），显示进度，失败可重试 ----------
 // slot = { id: 已上传编号, url: 显示用, st: 'up' | 'ok' | 'err', d: 本机照片（不进草稿）}
 S.ph = S.ph || {};
@@ -2056,19 +2070,27 @@ function shSave(files) {
   });
   setTimeout(function () { toast(zh ? '照片已存到手机的 Download 文件夹' : 'Foto tersimpan di folder Download HP'); }, files.length * 450 + 300);
 }
-function shPhSrc(list) { return (list || []).map(function (s) { return s.d || s.url || s.id || ''; }).filter(function (u) { return /^(data:|https:)/.test(u); }); }
+// 每张照片都要有一个位置：拿不到来源的留空，后面算「没准备好」提示店员（#188：以前直接去掉，上班检查拼出一张只有标题的黑图，营业日报少发照片没提示）
+function shPhSrc(list) { return (list || []).map(function (s) { var u = s.d || s.url || s.id || ''; return /^(data:|https:)/.test(u) ? u : ''; }); }
 function shBlob(src) {
   if (/^data:/.test(src)) { try { var b = atob(src.split(',')[1]), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return Promise.resolve(new Blob([a], { type: 'image/jpeg' })); } catch (e) { return Promise.reject(e); } }
-  return fetch(src).then(function (r) { if (!r.ok) throw new Error('IMG'); return r.blob(); });
+  if (!/^https:/.test(src)) return Promise.reject(new Error('NO_SRC'));
+  return new Promise(function (ok, no) {   // 最多等 15 秒（#188）
+    var tm = setTimeout(function () { no(new Error('IMG_TIMEOUT')); }, SH_WAIT);
+    fetch(src).then(function (r) { if (!r.ok) throw new Error('IMG'); return r.blob(); }).then(function (b) { clearTimeout(tm); ok(b); }, function (e) { clearTimeout(tm); no(e); });
+  });
 }
-function shImg(src) { return shBlob(src).then(function (b) { return new Promise(function (ok, no) { var u = URL.createObjectURL(b), im = new Image(); im.onload = function () { im._u = u; ok(im); }; im.onerror = function (e) { URL.revokeObjectURL(u); no(e); }; im.src = u; }); }); }
+var SH_WAIT = 15000;
+// 要从网上取的照片一起取（总共最多等 15 秒），拼图还是一张一张拼
+function shPre(srcs) { return srcs.map(function (u) { var p = /^data:/.test(u) ? null : shBlob(u); if (p) p.catch(function () {}); return p || u; }); }
+function shImg(src) { return (src && src.then ? src : shBlob(src)).then(function (b) { return new Promise(function (ok, no) { var u = URL.createObjectURL(b), im = new Image(); im.onload = function () { im._u = u; ok(im); }; im.onerror = function (e) { URL.revokeObjectURL(u); no(e); }; im.src = u; }); }); }
 // 一张一张做（便宜安卓手机内存小，不一次解开 24 张照片）
 function shSeq(list, fn) { var out = []; return list.reduce(function (p, x, i) { return p.then(function () { return fn(x, i); }).then(function (r) { out.push(r); }, function () { out.push(null); }); }, Promise.resolve()).then(function () { return out; }); }
 function shFile(blob, name) { try { return new File([blob], name, { type: 'image/jpeg' }); } catch (e) { blob.name = name; return blob; } }
 // 上班检查一项拼成一张图：顶部字幕（第几项 · 状态 · 问题），下面这一项的 1–4 张照片（原照片的水印保留）
 function shCollage(title, sub, bad, srcs) {
   return shSeq(srcs, function (u) { return shImg(u); }).then(function (ims) {
-    ims = ims.filter(Boolean);
+    ims = ims.filter(Boolean); if (!ims.length) throw new Error('NO_PHOTO');   // 没有照片就不拼图，不能发黑图（#188）
     var W = 1080, cols = ims.length > 1 ? 2 : 1, rows = Math.max(1, Math.ceil(ims.length / cols)), cw = W / cols, ch = cols === 1 ? 1440 : 720, head = sub ? 150 : 100;
     var c = document.createElement('canvas'); c.width = W; c.height = head + rows * ch; var x = c.getContext('2d');
     x.fillStyle = '#111'; x.fillRect(0, 0, W, c.height);
@@ -2092,7 +2114,7 @@ function shPrep(job) {
 }
 function cekLine(n, k, it) { if (it.na) return n + '. ' + TX.id.cekT[k] + ': TIDAK ADA DI TOKO INI' + (it.naNote ? ' – ' + it.naNote : ''); return n + '. ' + TX.id.cekT[k] + ': ' + (it.ok ? 'OK' : 'ADA MASALAH – ' + it.problem + ' (' + (it.fixed ? 'sudah diperbaiki' : 'belum bisa diperbaiki' + (it.laporId ? ', sudah lapor perbaikan' : '')) + ')'); }
 function cekText(r, items, cash) {
-  var a = ['CEK AWAL SHIFT', 'Tanggal: ' + dmy(r.date), 'Toko: ' + r.store, 'Vaporista: ' + r.name, 'Jam hadir: ' + r.absen, 'Selesai cek: ' + r.time,
+  var a = ['CEK AWAL SHIFT', 'Tanggal: ' + dmy(r.date), 'Toko: ' + r.store, 'Vaporista: ' + r.name, 'Selesai cek: ' + r.time,
     'Status: ' + (r.status === 'READY' ? 'READY' : 'BUKA, ADA MASALAH'), ''];
   CK_ITEMS.forEach(function (k, i) { a.push(cekLine(i + 1, k, items[k])); });
   if (cash) a.push('', 'Uang tunai kemarin Rp ' + fmtN(cash.amount) + ': ' + (cash.done ? 'sudah disetor' : 'belum disetor – ' + (cash.reason || '')));
@@ -2139,7 +2161,7 @@ function ckEnter() {
     S.ck.ph = S.ck.ph || {}; for (var k in S.ck.ph) S.ck.ph[k] = S.ck.ph[k].filter(function (s) { return s.st === 'ok'; });
   }
   if (S.ci) return;
-  api('cekInfo', [S.sess.token, { storeId: aSid() }]).then(function (r) { if (!r.ok) { toast(t('err')); return go('home'); } S.ci = r; if (r.done) { dDel('cek'); S.ck = null; S.ci = null; return doneGo('cek', aSid()); } if (S.view === 'cek') render(); })
+  api('cekInfo', [S.sess.token, { storeId: aSid(), ph: phAsk(S.ck) }]).then(function (r) { if (!r.ok) { toast(t('err')); return go('home'); } S.ci = r; phRelink(S.ck, r.ph); if (r.done) { dDel('cek'); S.ck = null; S.ci = null; return doneGo('cek', aSid()); } if (S.view === 'cek') render(); })
     .catch(function () { S.ci = { ok: true, front: 'opened', cashAsk: null }; if (S.view === 'cek') render(); });
 }
 function ckScreens() { var a = []; if (S.ci && S.ci.cashAsk) a.push('cash'); CK_ITEMS.forEach(function (k) { a.push(k); }); a.push('rev'); return a; }
@@ -2230,6 +2252,7 @@ function ckSend() {
     dDel('cek'); S.ck = null; S.ci = null;
     if (r.dup) return afterStep(r.status === 'ISSUE' ? t('issue') : t('ready'), r.time);
     afterStep(r.status === 'ISSUE' ? t('issue') : t('ready'), r.time, cekText(r, CK.items, cashA), function () {
+      CK_ITEMS.forEach(function (k) { srcs[k] = shPre(srcs[k]); });
       return shSeq(CK_ITEMS, function (k, i) { var it = CK.items[k];
         if (it.na && k === CK_NA) return Promise.resolve(false);   // 不适用：没有照片，只在文字里写
         return shCollage((i + 1) + '. ' + TX.id.cekT[k] + ' · ' + (it.ok ? 'OK' : 'ADA MASALAH'), it.ok ? '' : it.problem + ' (' + (it.fixed ? 'sudah diperbaiki' : 'belum bisa diperbaiki' + (it.laporId ? ', sudah lapor' : '')) + ')', !it.ok && !it.fixed, srcs[k])
@@ -2367,7 +2390,7 @@ function svSend() {
 function rpNew() { return { i: 0, sales: {}, cust: {}, fans: {}, cash: {}, ph: {}, phN: {}, startedAt: new Date().toISOString() }; }
 function rpEnter() {
   S.ri = null; S.rp = null; S.rpCan = null;
-  api('reportInfo', [S.sess.token, { storeId: aSid() }]).then(function (r) {
+  api('reportInfo', [S.sess.token, { storeId: aSid(), ph: phAsk(dLoad('rp')) }]).then(function (r) {
     if (!r.ok) { toast(r.err === 'NO_ABSEN' ? t('err') : t('err')); return go('home'); }
     S.ri = r;
     var d = dLoad('rp');
@@ -2378,6 +2401,7 @@ function rpEnter() {
       d.ph = { 'rp.pos': m.photos.map(function (u) { return { id: u, url: u, st: 'ok' }; }) }; }
     if (!d || !d.sales) d = rpNew();
     for (var k in (d.ph || {})) d.ph[k] = d.ph[k].filter(function (s) { return s.st === 'ok'; });
+    phRelink(d, r.ph);
     if (d.fans.commHas == null && r.commHas != null) d.fans.commHas = r.commHas;
     if (d.fans.wechatHas == null && r.wechatHas != null) d.fans.wechatHas = r.wechatHas;
     S.rp = d; if (S.view === 'report') render();
