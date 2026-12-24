@@ -157,7 +157,7 @@ window.addEventListener('unhandledrejection', function (e) { var r = e && e.reas
 </script>
 <script>
 // 自动更新：GitHub 页面会被手机缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载
-var APP_VER = '20261224110000';
+var APP_VER = '20261224125701';
 function chkVer() { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = v.trim(); if (v && v !== APP_VER && sessionStorage.getItem('tk_upd') !== v) { VER_NEW = v; verGo(); } }).catch(function () {}); }
 // #188（12/23）：正在填表、拍照、等分享时不刷新，回到首页这类只看的页面再换新版（填到一半刷新，手机里还没发出去的照片会没有）
 var VER_NEW = '', VER_OK = ['home', 'poin', 'tugas', 'rec', 'sales', 'mysales'];
@@ -815,7 +815,7 @@ function actStart(id, sup) {
   var P = S.pk || {}, all = (P.own || []).concat(P.support || []), x = all.filter(function (y) { return y.id === id; })[0] || { id: id, name: id };
   S.act = { item: P.item, id: x.id, name: x.name, support: !!sup, mine: null };
   var v = P.item === 'kunci' ? 'kunci' : P.item;
-  if (P.item === 'cek') S.ck = null;   // 草稿按门店存：换了门店就读那家店自己的草稿
+  if (P.item === 'cek') { S.ck = null; S.ci = null; }   // 草稿按门店存：换了门店就读那家店自己的草稿；S.ci 一起清掉，重新问后台要这家店的昨天现金和照片链接（#200）
   go(v);
 }
 // ---------- 今天已提交（四项都用）：doneInfo 拿这家店今天交的内容 ----------
