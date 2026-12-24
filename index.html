@@ -157,7 +157,7 @@ window.addEventListener('unhandledrejection', function (e) { var r = e && e.reas
 </script>
 <script>
 // 自动更新：GitHub 页面会被手机缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载
-var APP_VER = '20261223103000';
+var APP_VER = '20261224110000';
 function chkVer() { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = v.trim(); if (v && v !== APP_VER && sessionStorage.getItem('tk_upd') !== v) { VER_NEW = v; verGo(); } }).catch(function () {}); }
 // #188（12/23）：正在填表、拍照、等分享时不刷新，回到首页这类只看的页面再换新版（填到一半刷新，手机里还没发出去的照片会没有）
 var VER_NEW = '', VER_OK = ['home', 'poin', 'tugas', 'rec', 'sales', 'mysales'];
@@ -312,12 +312,15 @@ function api(fn, args, tries) {
     .then(function (r) { return r.json(); })
     .then(function (j) { if (j.err) throw new Error(j.err); return j.data; })
     .catch(function (e) {
-      if (/SESSION_EXPIRED/.test(e.message)) { EXPIRED = 1; logout(); throw e; }
+      if (/SESSION_EXPIRED/.test(e.message)) { sessEnd(); throw e; }
       if (tries > 0 && !/BAD_PW|LOCKED|NOT_MY|NO_/.test(e.message)) return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return api(fn, args, tries - 1); });
       throw e;
     });
 }
-function toast(m) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2800); }
+// #194 ④：登录过期 → 回登录页，只显示「需要重新登录」；同一时间别的请求也失败时，不再弹任何失败提示。点登录后恢复
+var SESS_END = 0;
+function sessEnd() { SESS_END = 1; if (EXPIRED && !S.sess) return; EXPIRED = 1; busy(); logout(); }
+function toast(m) { if (SESS_END && !S.sess) return; var d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2800); }
 // #169（12/19 Victory 定）：拍完到照片处理完（拿定位、加水印、压缩）全屏「处理中…」盖住，提交、离开、再拍都点不了；最多 30 秒，到点关掉并提示重拍
 var PH_T = 0;
 function phBusy() { busy(L === 'zh' ? '照片处理中…' : 'Memproses foto…'); clearTimeout(PH_T); PH_T = setTimeout(function () { PH_T = 0; busy(); toast(L === 'zh' ? '照片处理太久了，请重拍一次' : 'Foto terlalu lama diproses, silakan foto ulang'); }, 30000); }
@@ -480,7 +483,7 @@ function a2hsTip() {
   return h + '</div>';
 }
 function doLogin() {
-  EXPIRED = 0;
+  EXPIRED = 0; SESS_END = 0;
   var id = document.getElementById('eid').value.trim(), pw = document.getElementById('pw').value;
   if (!id || !pw) return;
   busy('…');
@@ -513,6 +516,7 @@ function pnKey() { return 'tk_pn_' + ((S.sess && S.sess.user.nick) || '').toLowe
 function loadPoin() { var tok = S.sess && S.sess.token; if (!tok) return; api('poinPage', [tok, S.pYm || '']).then(function (r) { if (!S.sess || S.sess.token !== tok || !r || !r.ok) return; S.pn = r; if (!S.pYm || S.pYm === r.detail.ym) S.pDet = r.detail; try { localStorage.setItem(pnKey(), JSON.stringify(r)); } catch (e) {} if (S.view === 'poin') render(); }).catch(function () {}); }
 function homeOk(r, tok) { if (!S.sess || S.sess.token !== tok) return; S.home = r; if (r.local && r.local.time) S.off = Date.parse(r.local.date + 'T' + r.local.time.slice(0, 8) + 'Z') - Date.now(); S.swLoading = 0; if (r.store) loadSales(r.store.id); if (!S.pnPre) { S.pnPre = 1; setTimeout(loadPoin, 1500); } try { localStorage.setItem(homeKey(), JSON.stringify(r)); } catch (e) {} if (S.view === 'home' || S.view === 'poin' || S.view === 'saya') render(); }
 function loadHome() {
+  if (!S.sess) return Promise.resolve();   // #194 ④
   if (!S.home) { S.home = cachedHome(); if (S.home && (S.view === 'home' || S.view === 'poin' || S.view === 'saya')) render(); }
   if (S.home && S.home.store && !S.ssPre) { S.ssPre = 1; loadSales(S.home.store.id); }
   var tok = S.sess.token;
@@ -799,6 +803,7 @@ function supListHtml() {
 function supList() { var el = document.getElementById('suplist'); if (el) el.innerHTML = supListHtml(); }
 // ---------- 点进任何一项：先确认门店（每次都要）；只负责一家店、今天已经交过 → 直接看「今天已提交」 ----------
 function itGo(k) {
+  if (!S.sess) return go('home');   // #194 ④
   S.pk = { item: k, loading: 1, sel: null }; S.view = 'pick'; render(); window.scrollTo(0, 0);
   api('pickStores', [S.sess.token, k]).then(function (r) { if (!S.pk || S.pk.item !== k) return; S.pk = { item: k, own: r.own || [], support: r.support || [], sel: null };
     if (S.pk.own.length === 1 && !S.pk.support.length && dnOf(S.pk.own[0], k)) return doneGo(k, S.pk.own[0].id);
@@ -927,6 +932,7 @@ function sayaRows(H) {
 }
 
 function go(v) {
+  if (!S.sess) { S.view = 'home'; return render(); }   // #194 ④：没登录就停在登录页，不读任何页面的数据
   S.view = v; if (VER_NEW && verGo()) return;
   // 2026-11-22 新流程：每一步进来时准备数据（上班检查保留进行中的内容，去报修再回来接着做）
   if (v === 'cek') ckEnter();
@@ -1416,7 +1422,7 @@ function entryRow(ic, title, sub, go_, last) {
 var GD_API = 'https://okzfaepdfeolsmurwtft.supabase.co/functions/v1/toko-api'; // 2026-11-22 起货品接口也走 toko-api，接口名前加 goods.
 function gdApi(fn, args) {
   return fetch(GD_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'goods.' + fn, args: [S.sess.token].concat(args || []) }) })
-    .then(function (r) { return r.json(); }).then(function (j) { if (j.err) { if (/SESSION_EXPIRED/.test(j.err)) { EXPIRED = 1; logout(); } throw new Error(j.err); } return j.data; });
+    .then(function (r) { return r.json(); }).then(function (j) { if (j.err) { if (/SESSION_EXPIRED/.test(j.err)) sessEnd(); throw new Error(j.err); } return j.data; });
 }
 function gdT(zh, id) { return L === 'zh' ? zh : id; }
 var GDS = { open: ['系统已分配，周一 12:00 前运营还可能调整', 'Sudah dialokasi, Ops masih bisa ubah s/d Senin 12:00'], locked: ['已锁定，仓库在备货', 'Sudah dikunci, gudang sedang menyiapkan'], confirmed: ['仓库已确认，准备发出', 'Gudang sudah konfirmasi, siap dikirim'],
@@ -1531,7 +1537,7 @@ function dlOpen(e) { try { if (e.showPicker) e.showPicker(); } catch (x) {} }
 function xApi(pre, fn, args) {
   return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: pre + fn, app: 'toko', args: [S.sess.token].concat(args || []) }) })
     .then(function (r) { return r.json(); }).then(function (j) { if (j.err) throw new Error(j.err); return j.data; })
-    .catch(function (e) { if (/SESSION_EXPIRED/.test(e.message)) { EXPIRED = 1; logout(); } throw e; });
+    .catch(function (e) { if (/SESSION_EXPIRED/.test(e.message)) sessEnd(); throw e; });
 }
 function xErr(e) {
   var m = String((e && e.message) || e || ''), map = {
